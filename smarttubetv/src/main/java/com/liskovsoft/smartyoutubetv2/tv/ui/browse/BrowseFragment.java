@@ -1,0 +1,749 @@
+package com.liskovsoft.smartyoutubetv2.tv.ui.browse;
+
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.StateListDrawable;
+import android.graphics.Color;
+import android.view.Gravity;
+import android.widget.LinearLayout;
+import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
+import android.widget.ImageView;
+import android.widget.TextView;
+import android.text.TextUtils;
+import com.bumptech.glide.Glide;
+import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
+import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.AccountSelectionPresenter;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+
+import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
+import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentTransaction;
+import androidx.leanback.app.BrowseSupportFragment;
+import androidx.leanback.app.HeadersSupportFragment;
+import androidx.leanback.widget.ArrayObjectAdapter;
+import androidx.leanback.widget.HeaderItem;
+import androidx.leanback.widget.ListRowPresenter;
+import androidx.leanback.widget.PageRow;
+import androidx.leanback.widget.Presenter;
+import androidx.leanback.widget.PresenterSelector;
+import androidx.leanback.widget.TitleHelper;
+import com.liskovsoft.sharedutils.helpers.Helpers;
+import com.liskovsoft.smartyoutubetv2.common.app.models.data.BrowseSection;
+import com.liskovsoft.smartyoutubetv2.common.app.models.data.SettingsGroup;
+import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
+import com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup;
+import com.liskovsoft.smartyoutubetv2.common.app.models.errors.ErrorFragmentData;
+import com.liskovsoft.smartyoutubetv2.common.app.presenters.BrowsePresenter;
+import com.liskovsoft.smartyoutubetv2.common.app.presenters.SearchPresenter;
+import com.liskovsoft.smartyoutubetv2.common.app.presenters.SplashPresenter;
+import com.liskovsoft.smartyoutubetv2.common.app.views.BrowseView;
+import com.liskovsoft.smartyoutubetv2.common.misc.CrashRestorer;
+import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
+import com.liskovsoft.smartyoutubetv2.tv.R;
+import com.liskovsoft.smartyoutubetv2.tv.presenter.IconHeaderItemPresenter;
+import com.liskovsoft.smartyoutubetv2.tv.ui.browse.dialog.ErrorDialogFragment;
+import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.headers.ExtendedHeadersSupportFragment;
+import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.misc.ProgressBarManager;
+
+import java.util.HashMap;
+import java.util.Map;
+
+/*
+ * Main class to show BrowseFragment with header and rows of videos
+ */
+public class BrowseFragment extends BrowseSupportFragment implements BrowseView {
+    private static final String TAG = BrowseFragment.class.getSimpleName();
+    private ArrayObjectAdapter mSectionRowAdapter;
+    private BrowsePresenter mBrowsePresenter;
+    private Map<Integer, BrowseSection> mSections;
+    private BrowseSectionFragmentFactory mSectionFragmentFactory;
+    private Handler mHandler;
+    private ProgressBarManager mProgressBarManager;
+    private boolean mIsFragmentCreated;
+    private boolean mFocusOnContent;
+    private CrashRestorer mCrashRestorer;
+    private LinearLayout mBuntalTabs;
+    private LinearLayout mBuntalHero;
+    private ImageView mHeroImage;
+    private TextView mHeroTitle, mHeroAuthor, mHeroWatch, mHeroOptions;
+    private Video mFeaturedVideo;
+    private final Map<Integer, TextView> mTabViews = new HashMap<>();
+
+    @Override
+    public void onCreate(Bundle savedInstanceState) {
+        setHeadersState(HEADERS_DISABLED);
+        setHeadersTransitionOnBackEnabled(false);
+        super.onCreate(null);
+
+        if (getContext() == null) {
+            return;
+        }
+        
+        mCrashRestorer = new CrashRestorer(getContext(), savedInstanceState);
+        mIsFragmentCreated = true;
+
+        mSections = new HashMap<>();
+        mHandler = new Handler();
+        mBrowsePresenter = BrowsePresenter.instance(getContext());
+        mBrowsePresenter.setView(this);
+        mProgressBarManager = new ProgressBarManager();
+
+        setupAdapter();
+        setupFragmentFactory();
+        setupUi();
+
+        enableMainFragmentScaling(false);
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+
+        // Called when the activity is paused
+        mCrashRestorer.persistHeaderIndex(outState, getSelectedPosition());
+        mCrashRestorer.persistVideo(outState, mBrowsePresenter.getCurrentVideo());
+    }
+
+    @Override
+    public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
+        View root = super.onCreateView(inflater, container, savedInstanceState);
+
+        mProgressBarManager.setRootView((ViewGroup) root);
+        View oldDock = root.findViewById(R.id.browse_headers_dock);
+        if (oldDock != null) { oldDock.setOnClickListener(null); oldDock.setClickable(false); oldDock.setFocusable(false); }
+
+        LinearLayout screen = new LinearLayout(requireContext());
+        screen.setOrientation(LinearLayout.VERTICAL);
+        screen.setBackgroundColor(Color.rgb(19, 19, 19));
+        screen.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
+        screen.addView(createBuntalHeader(), new LinearLayout.LayoutParams(-1, dp(64)));
+        screen.addView(createFeaturedPanel(), new LinearLayout.LayoutParams(-1, dp(178)));
+        screen.addView(root, new LinearLayout.LayoutParams(-1, 0, 1f));
+        return screen;
+    }
+
+    @Override
+    public View onInflateTitleView(LayoutInflater inflater, ViewGroup parent, Bundle state) {
+        return null; // The new header contains search and account actions.
+    }
+
+    private int dp(float value) {
+        return Math.round(value * requireContext().getResources().getDisplayMetrics().density);
+    }
+
+    private GradientDrawable pill(int color, int stroke, int radius) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(color);
+        d.setCornerRadius(dp(radius));
+        if (stroke != 0) d.setStroke(dp(2), stroke);
+        return d;
+    }
+
+    private TextView remoteButton(String text) {
+        TextView v = new TextView(requireContext());
+        v.setText(text);
+        v.setTextColor(Color.WHITE);
+        v.setTextSize(16);
+        v.setGravity(Gravity.CENTER);
+        v.setSingleLine(true);
+        v.setEllipsize(TextUtils.TruncateAt.END);
+        v.setFocusable(true);
+        v.setClickable(true);
+        v.setPadding(dp(8), 0, dp(8), 0);
+        StateListDrawable bg = new StateListDrawable();
+        bg.addState(new int[]{android.R.attr.state_focused}, pill(0xffd92929, Color.WHITE, 20));
+        bg.addState(new int[]{android.R.attr.state_selected}, pill(0xffc62828, 0, 20));
+        bg.addState(new int[]{}, pill(0xff292929, 0, 20));
+        v.setBackground(bg);
+        return v;
+    }
+
+    private TextView iconButton(int iconRes, String description) {
+        TextView button = remoteButton("");
+        Drawable icon = ContextCompat.getDrawable(requireContext(), iconRes);
+        if (icon != null) {
+            icon = icon.mutate(); icon.setTint(Color.WHITE);
+            icon.setBounds(0, 0, dp(25), dp(25));
+            button.setCompoundDrawables(null, icon, null, null);
+            button.setPadding(0, dp(9), 0, 0);
+        }
+        button.setContentDescription(description);
+        return button;
+    }
+
+    private View createBuntalHeader() {
+        LinearLayout header = new LinearLayout(requireContext());
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setPadding(dp(16), dp(6), dp(16), dp(6));
+        ImageView logo = new ImageView(requireContext());
+        logo.setImageResource(R.mipmap.app_icon);
+        logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        header.addView(logo, new LinearLayout.LayoutParams(dp(40), dp(40)));
+        TextView brand = new TextView(requireContext());
+        brand.setText("Buntal TV");
+        brand.setTextColor(Color.WHITE);
+        brand.setTextSize(20);
+        brand.setTypeface(null, android.graphics.Typeface.BOLD);
+        brand.setGravity(Gravity.CENTER_VERTICAL);
+        header.addView(brand, new LinearLayout.LayoutParams(-2, -1));
+        mBuntalTabs = new LinearLayout(requireContext());
+        mBuntalTabs.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams tabs = new LinearLayout.LayoutParams(0, -1, 1f);
+        tabs.leftMargin = dp(12);
+        if (getResources().getConfiguration().screenWidthDp < 720) {
+            brand.setVisibility(View.GONE);
+            HorizontalScrollView scroll = new HorizontalScrollView(requireContext());
+            scroll.setHorizontalScrollBarEnabled(false);
+            scroll.setFillViewport(false);
+            scroll.addView(mBuntalTabs, new FrameLayout.LayoutParams(-2, -1));
+            header.addView(scroll, tabs);
+        } else {
+            header.addView(mBuntalTabs, tabs);
+        }
+        TextView search = iconButton(android.R.drawable.ic_menu_search, "Search");
+        search.setOnClickListener(v -> SearchPresenter.instance(requireContext()).startSearch(null));
+        search.setOnLongClickListener(v -> { SearchPresenter.instance(requireContext()).startVoice(); return true; });
+        header.addView(search, new LinearLayout.LayoutParams(dp(48), dp(44)));
+        TextView voice = iconButton(android.R.drawable.ic_btn_speak_now, "Voice search");
+        voice.setOnClickListener(v -> SearchPresenter.instance(requireContext()).startVoice());
+        LinearLayout.LayoutParams voiceParams = new LinearLayout.LayoutParams(dp(48), dp(44));
+        voiceParams.leftMargin = dp(6);
+        header.addView(voice, voiceParams);
+        TextView profile = iconButton(R.drawable.browse_title_account, "Account");
+        profile.setOnClickListener(v -> AccountSelectionPresenter.instance(requireContext()).nextAccountOrDialog());
+        LinearLayout.LayoutParams profileParams = new LinearLayout.LayoutParams(dp(48), dp(44));
+        profileParams.leftMargin = dp(6);
+        header.addView(profile, profileParams);
+        return header;
+    }
+
+    private View createFeaturedPanel() {
+        mBuntalHero = new LinearLayout(requireContext());
+        mBuntalHero.setOrientation(LinearLayout.HORIZONTAL);
+        mBuntalHero.setGravity(Gravity.CENTER_VERTICAL);
+        mBuntalHero.setPadding(dp(24), dp(12), dp(24), dp(12));
+        mBuntalHero.setBackground(pill(0xff161b20, 0xffd92929, 14));
+        LinearLayout copy = new LinearLayout(requireContext());
+        copy.setOrientation(LinearLayout.VERTICAL);
+        copy.setGravity(Gravity.CENTER_VERTICAL);
+        mBuntalHero.addView(copy, new LinearLayout.LayoutParams(0, -1, 1.1f));
+        TextView label = new TextView(requireContext());
+        label.setText("FEATURED"); label.setTextColor(0xffff6666); label.setTextSize(13);
+        copy.addView(label);
+        mHeroTitle = new TextView(requireContext());
+        mHeroTitle.setTextColor(Color.WHITE); mHeroTitle.setTextSize(24);
+        mHeroTitle.setTypeface(null, android.graphics.Typeface.BOLD);
+        mHeroTitle.setMaxLines(2); mHeroTitle.setEllipsize(TextUtils.TruncateAt.END);
+        copy.addView(mHeroTitle);
+        mHeroAuthor = new TextView(requireContext());
+        mHeroAuthor.setTextColor(0xffcccccc); mHeroAuthor.setSingleLine(true); mHeroAuthor.setTextSize(14);
+        copy.addView(mHeroAuthor);
+        LinearLayout actions = new LinearLayout(requireContext());
+        mHeroWatch = remoteButton("▶ Watch Now");
+        mHeroWatch.setOnClickListener(v -> { if (mFeaturedVideo != null) mBrowsePresenter.onVideoItemClicked(mFeaturedVideo); });
+        actions.addView(mHeroWatch, new LinearLayout.LayoutParams(-2, dp(42)));
+        mHeroOptions = remoteButton("Options");
+        mHeroOptions.setOnClickListener(v -> { if (mFeaturedVideo != null) mBrowsePresenter.onVideoItemLongClicked(mFeaturedVideo); });
+        LinearLayout.LayoutParams opt = new LinearLayout.LayoutParams(-2, dp(42)); opt.leftMargin=dp(8);
+        actions.addView(mHeroOptions, opt); copy.addView(actions);
+        mHeroImage = new ImageView(requireContext()); mHeroImage.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        mHeroImage.setBackground(pill(0xff161b20, 0, 12)); mHeroImage.setClipToOutline(true);
+        LinearLayout.LayoutParams image = new LinearLayout.LayoutParams(0, -1, 1f); image.leftMargin=dp(16);
+        mBuntalHero.addView(mHeroImage, image);
+        mBuntalHero.setVisibility(View.GONE);
+        return mBuntalHero;
+    }
+
+    private void rebuildBuntalTabs() {
+        if (mBuntalTabs == null) return;
+        mBuntalTabs.removeAllViews(); mTabViews.clear();
+        int[] ids = {MediaGroup.TYPE_HOME, MediaGroup.TYPE_SHORTS, MediaGroup.TYPE_KIDS_HOME,
+                MediaGroup.TYPE_HISTORY, MediaGroup.TYPE_SETTINGS};
+        for (int id : ids) {
+            BrowseSection section = mSections.get(id);
+            if (section == null) continue;
+            TextView tab = remoteButton(section.getTitle());
+            tab.setId(View.generateViewId());
+            tab.setOnClickListener(v -> selectSection(indexOf(id), false));
+            boolean compact = getResources().getConfiguration().screenWidthDp < 720;
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(compact ? dp(92) : 0, dp(44), compact ? 0f : 1f);
+            lp.setMargins(dp(2), 0, dp(2), 0);
+            mBuntalTabs.addView(tab, lp); mTabViews.put(id, tab);
+        }
+        updateBuntalSelection(getSelectedHeaderId());
+    }
+
+    private void updateBuntalSelection(int id) {
+        for (Map.Entry<Integer, TextView> tab : mTabViews.entrySet()) tab.getValue().setSelected(tab.getKey() == id);
+        if (id != MediaGroup.TYPE_HOME) clearFeatured();
+    }
+
+    private void clearFeatured() {
+        mFeaturedVideo = null;
+        if (mBuntalHero != null) mBuntalHero.setVisibility(View.GONE);
+        if (mHeroImage != null) Glide.with(mHeroImage.getContext().getApplicationContext()).clear(mHeroImage);
+    }
+
+    private void updateFeatured(VideoGroup group) {
+        if (mBuntalHero == null || group == null || getSelectedHeaderId() != MediaGroup.TYPE_HOME ||
+                group.getSection() == null || group.getSection().getId() != MediaGroup.TYPE_HOME) return;
+        if (group.getAction() == VideoGroup.ACTION_REPLACE) clearFeatured();
+        if (mFeaturedVideo != null || group.isEmpty()) return;
+        for (Video video : group.getVideos()) {
+            if (video == null || !video.hasVideo() || video.isContentBlocked()) continue;
+            mFeaturedVideo = video;
+            mHeroTitle.setText(video.getTitle()); mHeroAuthor.setText(video.getAuthor());
+            Glide.with(mHeroImage.getContext().getApplicationContext()).asBitmap().load(video.getCardImageUrl()).placeholder(R.drawable.card_placeholder)
+                    .error(R.drawable.card_placeholder).override(dp(440), dp(178)).into(mHeroImage);
+            mBuntalHero.setVisibility(View.VISIBLE);
+            break;
+        }
+    }
+
+    @Override
+    public void onActivityCreated(Bundle savedInstanceState) {
+        super.onActivityCreated(savedInstanceState);
+
+        setupEventListeners();
+
+        prepareEntranceTransition();
+
+        mBrowsePresenter.onViewInitialized();
+
+        // Restore state after crash
+        mCrashRestorer.restoreHeader((idx, video) -> {
+            selectSection(idx, true);
+            selectSectionItem(video);
+        });
+        mCrashRestorer.restorePlayback();
+    }
+
+    @Override
+    public HeadersSupportFragment onCreateHeadersSupportFragment() {
+        return new ExtendedHeadersSupportFragment();
+    }
+
+    private void setupEventListeners() {
+        getHeadersSupportFragment().setOnHeaderClickedListener(
+                (viewHolder, row) -> {
+                    long headerId = row.getHeaderItem().getId();
+                    int newPosition = indexOf(headerId);
+
+                    if (getHeadersSupportFragment().getSelectedPosition() != newPosition) {
+                        // touch screen support
+                        getHeadersSupportFragment().setSelectedPosition(newPosition);
+                    } else {
+                        // update section when clicked or pressed
+                        mBrowsePresenter.onSectionFocused((int) headerId);
+                        startHeadersTransitionSafe(false);
+                    }
+                }
+        );
+
+        ((ExtendedHeadersSupportFragment) getHeadersSupportFragment()).setOnHeaderLongPressedListener(
+                (viewHolder, row) -> {
+                    long headerId = row.getHeaderItem().getId();
+
+                    mBrowsePresenter.onSectionLongPressed((int) headerId);
+                }
+        );
+
+        setOnSearchClickedListener(view -> SearchPresenter.instance(getContext()).startSearch(null));
+    }
+
+    private void setupFragmentFactory() {
+        mSectionFragmentFactory = new BrowseSectionFragmentFactory(
+                (row) -> {
+                    focusOnContentIfNeeded();
+                    updateBuntalSelection(getSelectedHeaderId());
+                    mBrowsePresenter.onSectionFocused(getSelectedHeaderId());
+                }
+        );
+
+        getMainFragmentRegistry().registerFragment(PageRow.class, mSectionFragmentFactory);
+    }
+
+    private int indexOf(long headerId) {
+        for (int i = 0; i < mSectionRowAdapter.size(); i++) {
+            PageRow row = (PageRow) mSectionRowAdapter.get(i);
+            HeaderItem header = row.getHeaderItem();
+            if (header.getId() == headerId) {
+                return i;
+            }
+        }
+
+        return 0;
+    }
+
+    private void setupAdapter() {
+        // Map category results from the database to ListRow objects.
+        // This Adapter is used to render the MainFragment sidebar labels.
+        mSectionRowAdapter = new ArrayObjectAdapter(new ListRowPresenter());
+        setAdapter(mSectionRowAdapter);
+    }
+
+    private void setupUi() {
+        if (getContext() == null) {
+            return;
+        }
+
+        setHeadersState(HEADERS_DISABLED);
+        setHeadersTransitionOnBackEnabled(false);
+
+        int brandColorRes = Helpers.getThemeAttr(getContext(), R.attr.brandColor);
+        int brandAccentColorRes = Helpers.getThemeAttr(getContext(), R.attr.brandAccentColor);
+
+        updateBadge();
+
+        // This title replaces badge in case one is null
+        //setTitle(getString(R.string.browse_title));
+
+        // Set fastLane (or headers) background color
+        setBrandColor(ContextCompat.getColor(getContext(), brandColorRes));
+
+        // Set search icon color.
+        setSearchAffordanceColor(ContextCompat.getColor(getContext(), brandAccentColorRes));
+
+        setHeaderPresenterSelector(new PresenterSelector() {
+            private final Map<Integer, Presenter> mPresenterMap = new HashMap<>();
+
+            @Override
+            public Presenter getPresenter(Object o) {
+                Presenter presenter = mPresenterMap.get(o.hashCode());
+
+                if (presenter == null) {
+                    presenter = new IconHeaderItemPresenter(getHeaderResId(o), getIconUrl(o));
+                    mPresenterMap.put(o.hashCode(), presenter);
+                }
+
+                return presenter;
+            }
+
+            private int getHeaderResId(Object o) {
+                if (o instanceof PageRow) {
+                    return ((SectionHeaderItem) ((PageRow) o).getHeaderItem()).getResId();
+                }
+
+                return -1;
+            }
+
+            private String getIconUrl(Object o) {
+                if (o instanceof PageRow) {
+                    return ((SectionHeaderItem) ((PageRow) o).getHeaderItem()).getIconUrl();
+                }
+
+                return null;
+            }
+        });
+    }
+
+    private int getSelectedHeaderId() {
+        if (mSectionRowAdapter == null || getSelectedPosition() < 0 || getSelectedPosition() >= mSectionRowAdapter.size()) {
+            return -1;
+        }
+
+        return (int) ((PageRow) mSectionRowAdapter.get(getSelectedPosition())).getHeaderItem().getId();
+    }
+    
+    public void updateErrorIfEmpty(ErrorFragmentData data) {
+        mHandler.postDelayed(() -> showErrorIfEmpty(data), 500); // need delay because header may be not updated
+    }
+
+    @Override
+    public void showError(ErrorFragmentData data) {
+        replaceMainFragment(new ErrorDialogFragment(data));
+    }
+
+    private void showErrorIfEmpty(ErrorFragmentData data) {
+        if (isEmpty()) {
+            replaceMainFragment(new ErrorDialogFragment(data));
+        }
+    }
+
+    private void replaceMainFragment(Fragment fragment) {
+        //Object mainFragment = Helpers.getField(this,"mMainFragment");
+        Fragment mainFragment = getMainFragment();
+
+        if (mainFragment != null && fragment != null && mainFragment != fragment) {
+            Helpers.setField(this, "mMainFragment", fragment);
+
+            FragmentTransaction ft = getChildFragmentManager().beginTransaction();
+            ft.replace(R.id.scale_frame, fragment);
+            //mFocusOnContent = !isShowingHeaders(); // Fix focus lost when error fragment shown and sidebar is hidden
+            mFocusOnContent = hasFocus(); // Maintain focus
+            ft.runOnCommit(this::focusOnContentIfNeeded);
+            ft.commitAllowingStateLoss(); // FIX: "Can not perform this action after onSaveInstanceState"
+        }
+    }
+
+    @Override
+    public void addSection(int index, BrowseSection section) {
+        if (section == null) {
+            return;
+        }
+
+        if (mSections.get(section.getId()) != null && (index == -1 || indexOf(section.getId()) == index)) {
+            return;
+        }
+
+        removeSection(section);
+
+        mSections.put(section.getId(), section);
+        createHeader(index, section);
+        rebuildBuntalTabs();
+    }
+
+    @Override
+    public void removeSection(BrowseSection section) {
+        if (section == null) {
+            return;
+        }
+
+        mSections.remove(section.getId());
+        removeHeader(section);
+        rebuildBuntalTabs();
+    }
+
+    @Override
+    public void removeAllSections() {
+        mSections.clear();
+        mSectionRowAdapter.clear();
+        clearFeatured();
+        rebuildBuntalTabs();
+    }
+
+    @Override
+    public void updateSection(VideoGroup group) {
+        restoreMainFragment();
+
+        mSectionFragmentFactory.updateCurrentFragment(group);
+        updateFeatured(group);
+
+        fixInvisibleSearchOrb();
+    }
+
+    @Override
+    public void updateSection(SettingsGroup group) {
+        restoreMainFragment();
+
+        mSectionFragmentFactory.updateCurrentFragment(group);
+    }
+
+    @Override
+    public void selectSection(int index, boolean focusOnContent) {
+        if (index >= 0 && mSectionRowAdapter.size() > 0) {
+            mFocusOnContent = focusOnContent; // focus after header transition
+
+            // Fix refresh current section
+            if (getSelectedPosition() == index) {
+                // update section manually
+                // headers transition event not fired on the same index
+                focusOnContentIfNeeded();
+                updateBuntalSelection(getSelectedHeaderId());
+                mBrowsePresenter.onSectionFocused(getSelectedHeaderId());
+            }
+
+            // Need select again if current header is removed previously (can't check for it right now)
+            // Fallback to the last section if index above size
+            setSelectedPosition(index < mSectionRowAdapter.size() ? index : mSectionRowAdapter.size() - 1, false);
+        }
+    }
+
+    @Override
+    public void focusOnContent() {
+        startHeadersTransitionSafe(false);
+        if (getMainFragment() != null && getMainFragment().getView() != null) {
+            getMainFragment().getView().requestFocus();
+        }
+    }
+
+    /**
+     * Usually called after header transition or fragment transaction
+     */
+    private void focusOnContentIfNeeded() {
+        if (mFocusOnContent) {
+            focusOnContent();
+            mFocusOnContent = false;
+        }
+    }
+
+    private boolean hasFocus() {
+        if (getMainFragment() == null || getMainFragment().getView() == null) {
+            return false;
+        }
+
+        return getMainFragment().getView().hasFocus();
+    }
+
+    @Override
+    public void selectSectionItem(int index) {
+        if (index >= 0) {
+            mSectionFragmentFactory.setCurrentFragmentItemIndex(index);
+        }
+    }
+
+    @Override
+    public void selectSectionItem(Video item) {
+        if (item != null) {
+            mSectionFragmentFactory.selectCurrentFragmentItem(item);
+        }
+    }
+
+    /**
+     * Fix: IllegalStateException: "Can not perform this action after onSaveInstanceState"
+     */
+    private void startHeadersTransitionSafe(boolean withHeaders) {
+        // Header navigation is handled by the top bar.
+        if (getHeadersState() == HEADERS_DISABLED) return;
+        if (!Utils.checkActivity(getActivity())) {
+            return;
+        }
+
+        try {
+            startHeadersTransition(withHeaders);
+        } catch (IllegalStateException e) {
+            // NOP
+        }
+    }
+
+    /**
+     * Restore after the error fragment
+     */
+    private void restoreMainFragment() {
+        Fragment currentFragment = mSectionFragmentFactory.getCurrentFragment();
+
+        if (currentFragment != null) {
+            replaceMainFragment(currentFragment);
+        }
+    }
+
+    private void createHeader(int index, BrowseSection header) {
+        HeaderItem headerItem = new SectionHeaderItem(header);
+
+        PageRow pageRow = new PageRow(headerItem);
+        if (index == -1 || mSectionRowAdapter.size() < index) {
+            mSectionRowAdapter.add(pageRow); // add to the end
+        } else {
+            mSectionRowAdapter.add(index, pageRow);
+        }
+    }
+
+    private void removeHeader(BrowseSection header) {
+        Object foundHeader = null;
+
+        for (Object item : mSectionRowAdapter.unmodifiableList()) {
+            if (((PageRow) item).getHeaderItem().getId() == header.getId()) {
+                foundHeader = item;
+                break;
+            }
+        }
+
+        if (foundHeader != null) {
+            mSectionRowAdapter.remove(foundHeader);
+        }
+    }
+
+    @Override
+    public void clearSection(BrowseSection section) {
+        mSectionFragmentFactory.clearCurrentFragment();
+    }
+
+    @Override
+    public void onDestroyView() {
+        clearFeatured();
+        mTabViews.clear();
+        mBuntalTabs = null; mBuntalHero = null; mHeroImage = null;
+        mSectionFragmentFactory.cleanup();
+
+        super.onDestroyView();
+    }
+
+    @Override
+    public void onDestroy() {
+        super.onDestroy();
+        mBrowsePresenter.onViewDestroyed();
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+
+        if (!mIsFragmentCreated) {
+            mBrowsePresenter.onViewPaused();
+        }
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+
+        if (!mIsFragmentCreated) {
+            mBrowsePresenter.onViewResumed();
+        }
+
+        mIsFragmentCreated = false;
+    }
+
+    /**
+     * Fix suddenly invisible search orb<br/>
+     * Could happen on topmost category when the page partially scrolled<br/>
+     * More info: {@link TitleHelper}
+     */
+    private void fixInvisibleSearchOrb() {
+        if (isShowingTitle() && getTitleView() != null && getTitleView().getVisibility() != View.VISIBLE) {
+            getTitleView().setVisibility(View.VISIBLE);
+        }
+    }
+
+    @Override
+    public void showProgressBar(boolean show) {
+        Runnable callback;
+
+        if (show) {
+            callback = mProgressBarManager::show;
+        } else {
+            callback = mProgressBarManager::hide;
+        }
+
+        // Essential. Need to run on the main thread.
+        new Handler(Looper.getMainLooper()).post(callback);
+    }
+
+    @Override
+    public boolean isProgressBarShowing() {
+        return mProgressBarManager.isShowing();
+    }
+
+    @Override
+    public boolean isEmpty() {
+        return mSectionFragmentFactory == null || mSectionFragmentFactory.isEmpty();
+    }
+
+    @Override
+    public void updateBadge() {
+        if (getContext() == null) {
+            return;
+        }
+
+        SplashPresenter splashPresenter = SplashPresenter.instance(getContext());
+
+        if (splashPresenter == null) {
+            return;
+        }
+
+        int appLogoRes = Helpers.getThemeAttr(getContext(), R.attr.appLogo);
+
+        Drawable bridgeIcon = Utils.getDrawable(getContext(), splashPresenter.getBridgePackageName(), "app_icon");
+
+        // Top right corner logo
+        setBadgeDrawable(bridgeIcon != null ? bridgeIcon : appLogoRes > 0 ? ContextCompat.getDrawable(getContext(), appLogoRes) : null);
+    }
+}

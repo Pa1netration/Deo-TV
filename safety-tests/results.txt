@@ -1,0 +1,24 @@
+PASS ordinary Malay title
+PASS ordinary English title
+PASS normal age-related subject
+PASS ordinary number
+PASS explicit age marker
+PASS full-width age marker
+PASS case normalization
+PASS punctuation normalization
+PASS Malay classification
+PASS Indonesian classification
+PASS word boundaries
+PASS description independently checked
+PASS second field independently checked
+PASS empty title denied
+PASS missing title denied
+PASS symbol-only title denied
+PASS safe metadata passes heuristic
+PASS null optional field
+PASS violence Malay
+PASS violence Indonesian
+PASS violence English
+PASS education category
+PASS ordinary nature
+23 checks passed.
