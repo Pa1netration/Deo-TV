@@ -77,6 +77,11 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
     private final Map<Integer, TextView> mTabViews = new HashMap<>();
 
     @Override
+    protected boolean usesExternalPageNavigation() {
+        return true;
+    }
+
+    @Override
     public void onCreate(Bundle savedInstanceState) {
         setHeadersState(HEADERS_DISABLED);
         setHeadersTransitionOnBackEnabled(false);
@@ -362,9 +367,12 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
     private void setupFragmentFactory() {
         mSectionFragmentFactory = new BrowseSectionFragmentFactory(
                 (row) -> {
+                    if (!isCurrentPageRow(row) || row.getHeaderItem() == null) return;
+                    int sectionId = (int) row.getHeaderItem().getId();
+                    if (sectionId != getSelectedHeaderId()) return;
                     focusOnContentIfNeeded();
-                    updateBuntalSelection(getSelectedHeaderId());
-                    mBrowsePresenter.onSectionFocused(getSelectedHeaderId());
+                    updateBuntalSelection(sectionId);
+                    mBrowsePresenter.onSectionFocused(sectionId);
                 }
         );
 
@@ -543,7 +551,9 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
             mFocusOnContent = focusOnContent; // focus after header transition
 
             // Fix refresh current section
-            if (getSelectedPosition() == index) {
+            if (index < mSectionRowAdapter.size() && getSelectedPosition() == index
+                    && isCurrentPageRow(mSectionRowAdapter.get(index))
+                    && mSectionFragmentFactory.getCurrentFragment() != null) {
                 // update section manually
                 // headers transition event not fired on the same index
                 focusOnContentIfNeeded();

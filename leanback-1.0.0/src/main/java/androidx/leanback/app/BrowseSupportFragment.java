@@ -565,9 +565,19 @@ public class BrowseSupportFragment extends BaseSupportFragment {
         }
     }
 
+    /** External navigation can select PageRows without displaying the header column. */
+    protected boolean usesExternalPageNavigation() {
+        return false;
+    }
+
+    protected boolean isCurrentPageRow(Object row) {
+        return mIsPageRow && mPageRow == row && mMainFragment != null;
+    }
+
     private boolean createMainFragment(ObjectAdapter adapter, int position) {
         Object item = null;
-        if (!mCanShowHeaders) {
+        final boolean usePageNavigation = mCanShowHeaders || usesExternalPageNavigation();
+        if (!usePageNavigation) {
             // when header is disabled, we can decide to use RowsSupportFragment even no data.
         } else if (adapter == null || adapter.size() == 0) {
             return false;
@@ -583,7 +593,7 @@ public class BrowseSupportFragment extends BaseSupportFragment {
 
         boolean oldIsPageRow = mIsPageRow;
         Object oldPageRow = mPageRow;
-        mIsPageRow = mCanShowHeaders && item instanceof PageRow;
+        mIsPageRow = usePageNavigation && item instanceof PageRow;
         mPageRow = mIsPageRow ? item : null;
         boolean swap;
 
@@ -1828,6 +1838,7 @@ public class BrowseSupportFragment extends BaseSupportFragment {
     }
 
     void setSearchOrbViewOnScreen(boolean onScreen) {
+        if (getTitleViewAdapter() == null) return;
         View searchOrbView = getTitleViewAdapter().getSearchAffordanceView();
         if (searchOrbView != null) {
             MarginLayoutParams lp = (MarginLayoutParams) searchOrbView.getLayoutParams();
