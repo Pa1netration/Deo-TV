@@ -725,9 +725,10 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
                 //}
             }
         };
-        mRowPresenter.enableChildRoundedCorners(getMainUIData().isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS));
+        mRowPresenter.enableChildRoundedCorners(true);
 
-        mCardPresenter = new VideoCardPresenter();
+        // Use the same cinematic card treatment as the tested Home screen.
+        mCardPresenter = new VideoCardPresenter(true);
         mShortsPresenter = new ShortsCardPresenter();
     }
 

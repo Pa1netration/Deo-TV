@@ -74,12 +74,18 @@ public class ControlButtonPresenterSelector extends PresenterSelector {
         ImageView mIcon;
         TextView mLabel;
         View mFocusableView;
+        int mBackgroundId;
+        int mDefaultIconLeft, mDefaultIconTop, mDefaultIconRight, mDefaultIconBottom;
 
         public ActionViewHolder(View view) {
             super(view);
             mIcon = (ImageView) view.findViewById(R.id.icon);
             mLabel = (TextView) view.findViewById(R.id.label);
             mFocusableView = view.findViewById(R.id.button);
+            mDefaultIconLeft = mIcon.getPaddingLeft();
+            mDefaultIconTop = mIcon.getPaddingTop();
+            mDefaultIconRight = mIcon.getPaddingRight();
+            mDefaultIconBottom = mIcon.getPaddingBottom();
         }
     }
 
@@ -105,6 +111,27 @@ public class ControlButtonPresenterSelector extends PresenterSelector {
             Action action = (Action) item;
             ActionViewHolder vh = (ActionViewHolder) viewHolder;
 
+            // Buntal: style the existing focus target, not a new clickable wrapper.
+            // Preserve layout padding and the original action drawable / selected state.
+            int backgroundId = action instanceof PlaybackControlsRow.PlayPauseAction
+                    ? com.liskovsoft.smartyoutubetv2.tv.R.drawable.buntal_player_play_button
+                    : com.liskovsoft.smartyoutubetv2.tv.R.drawable.buntal_player_button;
+            if (vh.mBackgroundId != backgroundId) {
+                View button = vh.mFocusableView;
+                int left = button.getPaddingLeft(), top = button.getPaddingTop();
+                int right = button.getPaddingRight(), bottom = button.getPaddingBottom();
+                // The original Leanback button ImageView only draws its focus ripple;
+                // the action icon is a separate sibling. Avoid drawing two focus rings.
+                if (button instanceof ImageView && button != vh.mIcon) {
+                    ((ImageView) button).setImageDrawable(null);
+                }
+                button.setBackgroundResource(backgroundId);
+                button.setPadding(left, top, right, bottom);
+                vh.mBackgroundId = backgroundId;
+            }
+            // Reset icon padding when a recycled holder changes action type.
+            vh.mIcon.setPadding(vh.mDefaultIconLeft, vh.mDefaultIconTop,
+                    vh.mDefaultIconRight, vh.mDefaultIconBottom);
             vh.mIcon.setImageDrawable(action.getIcon());
             if (action instanceof PaddingAction) {
                 int padding = ((PaddingAction) action).getPadding();

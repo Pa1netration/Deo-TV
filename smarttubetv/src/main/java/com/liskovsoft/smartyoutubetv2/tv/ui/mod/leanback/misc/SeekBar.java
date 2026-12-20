@@ -30,7 +30,6 @@ import android.view.MotionEvent;
 import android.view.View;
 import androidx.annotation.RestrictTo;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
-import androidx.leanback.R;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.SeekBarSegment;
 
 import java.util.ArrayList;
@@ -92,16 +91,14 @@ public final class SeekBar extends View {
     public SeekBar(Context context, AttributeSet attrs) {
         super(context, attrs);
         setWillNotDraw(false);
-        mBackgroundPaint.setColor(Color.GRAY);
-        mSecondProgressPaint.setColor(Color.LTGRAY);
-        mProgressPaint.setColor(Color.RED);
+        mBackgroundPaint.setColor(0xFF474747);
+        mSecondProgressPaint.setColor(0xFF929292);
+        mProgressPaint.setColor(0xFFED302D);
         mKnobPaint.setColor(Color.WHITE);
-        mBarHeight = context.getResources().getDimensionPixelSize(
-                R.dimen.lb_playback_transport_progressbar_bar_height);
-        mActiveBarHeight = context.getResources().getDimensionPixelSize(
-                R.dimen.lb_playback_transport_progressbar_active_bar_height);
-        mActiveRadius = context.getResources().getDimensionPixelSize(
-                R.dimen.lb_playback_transport_progressbar_active_radius);
+        final float density = context.getResources().getDisplayMetrics().density;
+        mBarHeight = Math.max(1, Math.round(4 * density));
+        mActiveBarHeight = Math.max(mBarHeight, Math.round(6 * density));
+        mActiveRadius = Math.max(mActiveBarHeight / 2, Math.round(7 * density));
     }
 
     /**
@@ -145,7 +142,7 @@ public final class SeekBar extends View {
     @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
-        final int radius = isFocused() ? mActiveRadius : mBarHeight / 2;
+        final float radius = (isFocused() ? mActiveBarHeight : mBarHeight) / 2f;
         canvas.drawRoundRect(mBackgroundRect, radius, radius, mBackgroundPaint);
         if (mSecondProgressRect.right > mSecondProgressRect.left) {
             canvas.drawRoundRect(mSecondProgressRect, radius, radius, mSecondProgressPaint);
@@ -156,7 +153,10 @@ public final class SeekBar extends View {
             canvas.drawRoundRect(rectangle.rect, radius, radius, rectangle.paint);
         }
 
-        canvas.drawCircle(mKnobx, getHeight() / 2, radius, mKnobPaint);
+        if (mMax > 0) {
+            float knobRadius = isFocused() ? mActiveRadius : radius;
+            canvas.drawCircle(mKnobx, getHeight() / 2f, knobRadius, mKnobPaint);
+        }
     }
 
     /**
@@ -246,12 +246,12 @@ public final class SeekBar extends View {
                 width - mBarHeight / 2, height - verticalPadding);
 
         final int radius = isFocused() ? mActiveRadius : mBarHeight / 2;
-        final int progressWidth = width - radius * 2;
-        final float progressPixels = mProgress / (float) mMax * progressWidth;
+        final int progressWidth = Math.max(0, width - radius * 2);
+        final float progressPixels = mMax > 0 ? mProgress / (float) mMax * progressWidth : 0;
         mProgressRect.set(mBarHeight / 2, verticalPadding, mBarHeight / 2 + progressPixels,
                 height - verticalPadding);
 
-        final float secondProgressPixels = mSecondProgress / (float) mMax * progressWidth;
+        final float secondProgressPixels = mMax > 0 ? mSecondProgress / (float) mMax * progressWidth : 0;
         mSecondProgressRect.set(mProgressRect.right, verticalPadding,
                 mBarHeight / 2 + secondProgressPixels, height - verticalPadding);
 

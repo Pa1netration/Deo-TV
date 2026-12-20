@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="BuntalPlayerMeta">
+        <item name="android:textColor">#FFC8C8C8</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+    <style name="BuntalPlayerTime" parent="BuntalPlayerMeta">
+        <item name="android:textSize">15sp</item>
+    </style>
+</resources>

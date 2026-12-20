@@ -1,6 +1,9 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.playerglue.tweaks;
 
 import android.content.Context;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.text.TextUtils;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.LinearLayout.LayoutParams;
@@ -54,7 +57,16 @@ public abstract class MaxControlsVideoPlayerGlue<T extends PlayerAdapter>
 
                         PlaybackBaseControlGlue<?> glue = (PlaybackBaseControlGlue<?>) obj;
                         viewHolder.getTitle().setText(glue.getTitle());
+                        viewHolder.getTitle().setTextColor(Color.WHITE);
+                        viewHolder.getTitle().setTextSize(24);
+                        viewHolder.getTitle().setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+                        viewHolder.getTitle().setMaxLines(2);
+                        viewHolder.getTitle().setEllipsize(TextUtils.TruncateAt.END);
                         viewHolder.getSubtitle().setText(glue.getSubtitle());
+                        viewHolder.getSubtitle().setTextColor(0xFFD0D0D0);
+                        viewHolder.getSubtitle().setTextSize(15);
+                        viewHolder.getSubtitle().setMaxLines(2);
+                        viewHolder.getSubtitle().setEllipsize(TextUtils.TruncateAt.END);
                         // MOD: add extra title line
                         //viewHolder.getBody().setText(glue.getBody());
                     }

@@ -19,7 +19,6 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.os.Build;
-import android.util.TypedValue;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -782,14 +781,10 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
         }
 
         void setQualityInfo(String content) {
-            if (content != null) {
-                if (mPlayerData.isQualityInfoEnabled()) {
-                    mQualityInfo.setText(content);
-                    mQualityInfo.setVisibility(View.VISIBLE);
-                } else {
-                    mQualityInfo.setVisibility(View.GONE);
-                }
-            }
+            boolean show = content != null && !content.trim().isEmpty()
+                    && mPlayerData.isQualityInfoEnabled();
+            mQualityInfo.setText(show ? content : "");
+            mQualityInfo.setVisibility(show ? View.VISIBLE : View.GONE);
         }
 
         void setDateVisibility(boolean isVisible) {
@@ -1016,25 +1011,6 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
         //vh.mSecondaryControlsVh.mControlBar.resetFocus();
     }
 
-    private static int getDefaultProgressColor(Context context) {
-        TypedValue outValue = new TypedValue();
-        if (context.getTheme()
-                .resolveAttribute(R.attr.playbackProgressPrimaryColor, outValue, true)) {
-            return context.getResources().getColor(outValue.resourceId);
-        }
-        return context.getResources().getColor(R.color.lb_playback_progress_color_no_theme);
-    }
-
-    private static int getDefaultSecondaryProgressColor(Context context) {
-        TypedValue outValue = new TypedValue();
-        if (context.getTheme()
-                .resolveAttribute(R.attr.playbackProgressSecondaryColor, outValue, true)) {
-            return context.getResources().getColor(outValue.resourceId);
-        }
-        return context.getResources().getColor(
-                R.color.lb_playback_progress_secondary_color_no_theme);
-    }
-
     @Override
     protected RowPresenter.ViewHolder createRowViewHolder(ViewGroup parent) {
         View v = LayoutInflater.from(parent.getContext()).inflate(
@@ -1048,10 +1024,10 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
         vh.mControlsVh = (ControlBarPresenter.ViewHolder) mPlaybackControlsPresenter
                 .onCreateViewHolder(vh.mControlsDock);
         vh.mProgressBar.setProgressColor(mProgressColorSet ? mProgressColor
-                : getDefaultProgressColor(vh.mControlsDock.getContext()));
+                : 0xFFED302D);
         vh.mProgressBar.setSecondaryProgressColor(mSecondaryProgressColorSet
                 ? mSecondaryProgressColor
-                : getDefaultSecondaryProgressColor(vh.mControlsDock.getContext()));
+                : 0xFF929292);
         vh.mControlsDock.addView(vh.mControlsVh.view);
 
         vh.mSecondaryControlsVh = (ControlBarPresenter.ViewHolder) mSecondaryControlsPresenter
