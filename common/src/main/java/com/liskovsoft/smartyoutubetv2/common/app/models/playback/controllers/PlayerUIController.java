@@ -809,11 +809,17 @@ public class PlayerUIController extends BasePlayerController {
     }
 
     private boolean handleUpDownSkip(int keyCode) {
-        if (getPlayer() == null || getPlayer().isOverlayShown() || getVideo() == null
-                || (getVideo().belongsToShortsGroup() && !getPlayerTweaksData().isQuickSkipShortsAltEnabled()
-                    || (!getVideo().belongsToShortsGroup() && !getPlayerTweaksData().isQuickSkipVideosAltEnabled()))) {
-            return false;
+        if (getPlayer() == null || getPlayer().isOverlayShown() || getVideo() == null ||
+                getAppDialogPresenter().isDialogShown()) return false;
+        if (keyCode != KeyEvent.KEYCODE_DPAD_UP && keyCode != KeyEvent.KEYCODE_DPAD_DOWN) return false;
+
+        // Buntal: use only adjacent Shorts from the source group. Never enter the normal video queue.
+        if (getVideo().belongsToShorts() || getVideo().belongsToShortsGroup()) {
+            VideoLoaderController loader = getController(VideoLoaderController.class);
+            if (loader != null) loader.skipBuntalShort(keyCode == KeyEvent.KEYCODE_DPAD_DOWN);
+            return true;
         }
+        if (!getPlayerTweaksData().isQuickSkipVideosAltEnabled()) return false;
 
         if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
             getMainController().onNextClicked();

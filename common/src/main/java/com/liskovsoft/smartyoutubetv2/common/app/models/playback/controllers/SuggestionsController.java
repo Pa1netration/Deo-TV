@@ -176,6 +176,12 @@ public class SuggestionsController extends BasePlayerController {
         loadMetadata(video, metadata -> syncCurrentVideo(metadata, video));
     }
 
+    // Reuse the existing filtered continuation pipeline; no external feed or unchecked playback.
+    public void continueBuntalShorts(VideoGroup group, Runnable onReady) {
+        if (group == null || group.getNextPageKey() == null || getPlayer() == null) return;
+        continueGroup(group, updated -> onReady.run(), false);
+    }
+
     private void continueGroup(VideoGroup group) {
         continueGroup(group, null, true);
     }

@@ -1,6 +1,9 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.browse.video;
 
 import android.os.Bundle;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.Toast;
 import androidx.annotation.Nullable;
 import androidx.leanback.app.RowsSupportFragment;
@@ -52,6 +55,54 @@ public abstract class MultipleRowsFragment extends RowsSupportFragment implement
     private ShortsCardPresenter mShortsPresenter;
     private int mSelectedRowIndex = -1;
     private ChannelHeaderCallback mChannelHeaderCallback;
+    private FeaturedRow mFeaturedRow;
+
+    private static final class FeaturedRow extends Row {
+        final View panel;
+        final int height, margin, bottom;
+        FeaturedRow(View panel, int height, int margin, int bottom) {
+            this.panel = panel; this.height = height; this.margin = margin; this.bottom = bottom;
+        }
+    }
+
+    private static final class FeaturedRowPresenter extends RowPresenter {
+        FeaturedRowPresenter() { setHeaderPresenter(null); setSelectEffectEnabled(false); }
+        @Override protected ViewHolder createRowViewHolder(ViewGroup parent) {
+            FrameLayout frame = new FrameLayout(parent.getContext());
+            frame.setId(androidx.leanback.R.id.row_content);
+            frame.setLayoutParams(new ViewGroup.LayoutParams(-1, -2));
+            frame.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
+            frame.setFocusable(false);
+            return new ViewHolder(frame);
+        }
+        @Override protected void onBindRowViewHolder(ViewHolder holder, Object item) {
+            super.onBindRowViewHolder(holder, item);
+            FeaturedRow row = (FeaturedRow) item;
+            FrameLayout frame = (FrameLayout) holder.view;
+            frame.removeAllViews();
+            if (row.panel.getParent() instanceof ViewGroup) ((ViewGroup) row.panel.getParent()).removeView(row.panel);
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-1, row.height);
+            lp.setMargins(row.margin, 0, row.margin, row.bottom);
+            frame.addView(row.panel, lp);
+        }
+        @Override protected void onUnbindRowViewHolder(ViewHolder holder) {
+            ((FrameLayout) holder.view).removeAllViews();
+            super.onUnbindRowViewHolder(holder);
+        }
+    }
+
+    public void setFeaturedPanel(View panel, int height, int margin, int bottom) {
+        if (!isCinematicHome() || mRowsAdapter == null || panel == null) return;
+        if (mFeaturedRow != null) return;
+        mFeaturedRow = new FeaturedRow(panel, height, margin, bottom);
+        mRowsAdapter.add(0, mFeaturedRow);
+    }
+
+    public void clearFeaturedPanel() {
+        if (mFeaturedRow == null) return;
+        if (mRowsAdapter != null) mRowsAdapter.remove(mFeaturedRow);
+        mFeaturedRow = null;
+    }
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -111,6 +162,7 @@ public abstract class MultipleRowsFragment extends RowsSupportFragment implement
 
             ClassPresenterSelector presenterSelector = new ClassPresenterSelector();
             presenterSelector.addClassPresenter(ListRow.class, mRowPresenter);
+            if (isCinematicHome()) presenterSelector.addClassPresenter(FeaturedRow.class, new FeaturedRowPresenter());
             presenterSelector.addClassPresenter(ChannelHeaderCallback.class, new ChannelHeaderPresenter());
 
             mRowsAdapter = new ArrayObjectAdapter(presenterSelector);
@@ -129,6 +181,7 @@ public abstract class MultipleRowsFragment extends RowsSupportFragment implement
     public void clear() {
         if (mRowsAdapter != null) {
             mRowsAdapter.clear();
+            mFeaturedRow = null;
             if (mChannelHeaderCallback != null) {
                 mRowsAdapter.add(mChannelHeaderCallback);
             }
@@ -143,7 +196,7 @@ public abstract class MultipleRowsFragment extends RowsSupportFragment implement
     }
 
     private void removeByIndex(int idx) {
-        if (mRowsAdapter != null && mRowsAdapter.size() > idx) {
+        if (mRowsAdapter != null && idx >= 0 && mRowsAdapter.size() > idx && mRowsAdapter.get(idx) instanceof ListRow) {
             ListRow row = (ListRow) mRowsAdapter.get(idx);
             mRowsAdapter.remove(row);
             VideoGroupObjectAdapter group = (VideoGroupObjectAdapter) row.getAdapter();
@@ -275,10 +328,12 @@ public abstract class MultipleRowsFragment extends RowsSupportFragment implement
 
             ListRow row = new ListRow(rowHeader, videoGroupAdapter);
 
-            if (group.getPosition() == -1 || group.getPosition() > mRowsAdapter.size()) {
+            int position = group.getPosition();
+            if (position >= 0 && mFeaturedRow != null) position++;
+            if (position == -1 || position > mRowsAdapter.size()) {
                 mRowsAdapter.add(row);
             } else {
-                mRowsAdapter.add(group.getPosition(), row);
+                mRowsAdapter.add(position, row);
             }
         } else {
             Log.d(TAG, "Continue row %s %s", group.getTitle(), System.currentTimeMillis());

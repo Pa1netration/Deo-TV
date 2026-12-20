@@ -42,6 +42,9 @@ public class VideoLoaderController extends BasePlayerController {
     private SuggestionsController mSuggestionsController;
     private Disposable mFormatInfoAction;
     private long mSafetyRequest;
+    private Video mShortContinuationVideo;
+    private long mShortContinuationTime;
+    private long mShortContinuationRequest;
     private final Runnable mReloadVideo = () -> {
         getMainController().onNewVideo(getVideo());
     };
@@ -78,6 +81,8 @@ public class VideoLoaderController extends BasePlayerController {
 
     @Override
     public void onNewVideo(Video item) {
+        mShortContinuationVideo = null;
+        mShortContinuationRequest++;
         if (item == null) {
             return;
         }
@@ -111,6 +116,8 @@ public class VideoLoaderController extends BasePlayerController {
 
     @Override
     public void onEngineReleased() {
+        mShortContinuationVideo = null;
+        mShortContinuationRequest++;
         disposeActions();
     }
 
@@ -141,6 +148,48 @@ public class VideoLoaderController extends BasePlayerController {
         }
 
         return true;
+    }
+
+    /** Remote navigation in Shorts. Keep existing metadata/format safety checks on every jump. */
+    public void skipBuntalShort(boolean forward) {
+        Video current = getVideo();
+        if (getPlayer() == null || current == null || getGeneralData().isChildModeEnabled() ||
+                !(current.belongsToShorts() || current.belongsToShortsGroup())) return;
+        if (!forward) { mShortContinuationVideo = null; mShortContinuationRequest++; }
+        VideoGroup group = current.getGroup();
+        if (group == null || group.isEmpty()) return;
+        Video target = findAdjacentShort(group, current, forward);
+        if (target != null) {
+            mShortContinuationVideo = null;
+            openVideoInt(target);
+            return;
+        }
+        if (!forward || group.getNextPageKey() == null || mSuggestionsController == null) return;
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (mShortContinuationVideo == current && now - mShortContinuationTime < 5000) return;
+        mShortContinuationVideo = current;
+        mShortContinuationTime = now;
+        final long request = ++mShortContinuationRequest;
+        mSuggestionsController.continueBuntalShorts(group, () -> {
+            if (mShortContinuationVideo != current || request != mShortContinuationRequest) return;
+            mShortContinuationVideo = null;
+            if (getPlayer() == null || getVideo() != current || getPlayer().isOverlayShown() ||
+                    getAppDialogPresenter().isDialogShown() || getGeneralData().isChildModeEnabled()) return;
+            Video next = findAdjacentShort(group, current, true);
+            if (next != null) openVideoInt(next);
+        });
+    }
+
+    private static Video findAdjacentShort(VideoGroup group, Video current, boolean forward) {
+        int index = group.indexOf(current);
+        if (index < 0) return null;
+        int step = forward ? 1 : -1;
+        for (int i = index + step; i >= 0 && i < group.getSize(); i += step) {
+            Video candidate = group.get(i);
+            if (candidate != null && !candidate.equals(current) && candidate.hasVideo() && !candidate.isUpcoming &&
+                    (candidate.isShorts || candidate.belongsToShorts()) && !candidate.isContentBlocked()) return candidate;
+        }
+        return null;
     }
 
     public void loadPrevious() {

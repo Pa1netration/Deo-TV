@@ -49,6 +49,7 @@ import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.tv.presenter.IconHeaderItemPresenter;
 import com.liskovsoft.smartyoutubetv2.tv.ui.browse.dialog.ErrorDialogFragment;
+import com.liskovsoft.smartyoutubetv2.tv.ui.browse.video.MultipleRowsFragment;
 import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.headers.ExtendedHeadersSupportFragment;
 import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.misc.ProgressBarManager;
 
@@ -73,6 +74,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
     private boolean mFocusOnContent;
     private CrashRestorer mCrashRestorer;
     private LinearLayout mBuntalTabs;
+    private LinearLayout mBuntalSettings;
     private FrameLayout mBuntalHero;
     private LinearLayout mHeroDots;
     private final List<Video> mFeaturedItems = new ArrayList<>();
@@ -135,10 +137,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         screen.setBackgroundColor(Color.rgb(19, 19, 19));
         screen.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
         screen.addView(createBuntalHeader(), new LinearLayout.LayoutParams(-1, dp(68)));
-        int heroHeight = Math.max(168, Math.min(260, (int)(getResources().getConfiguration().screenHeightDp * .40f)));
-        LinearLayout.LayoutParams heroParams = new LinearLayout.LayoutParams(-1, dp(heroHeight));
-        heroParams.setMargins(dp(20), dp(5), dp(20), dp(8));
-        screen.addView(createFeaturedPanel(), heroParams);
+        createFeaturedPanel(); // Attached as the first scrollable Home row when data arrives.
         screen.addView(root, new LinearLayout.LayoutParams(-1, 0, 1f));
         return screen;
     }
@@ -211,35 +210,48 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         brand.setTypeface(null, android.graphics.Typeface.BOLD);
         brand.setGravity(Gravity.CENTER_VERTICAL);
         header.addView(brand, new LinearLayout.LayoutParams(-2, -1));
+        boolean compact = getResources().getConfiguration().screenWidthDp < 850;
+        brand.setTextSize(compact ? 16 : 20);
+        if (getResources().getConfiguration().screenWidthDp < 540) brand.setVisibility(View.GONE);
+        addHeaderDivider(header, compact ? 6 : 12);
         mBuntalTabs = new LinearLayout(requireContext());
-        mBuntalTabs.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams tabs = new LinearLayout.LayoutParams(0, -1, 1f);
-        tabs.leftMargin = dp(12);
-        if (getResources().getConfiguration().screenWidthDp < 850) {
-            if (getResources().getConfiguration().screenWidthDp < 540) brand.setVisibility(View.GONE);
-            HorizontalScrollView scroll = new HorizontalScrollView(requireContext());
-            scroll.setHorizontalScrollBarEnabled(false);
-            scroll.setFillViewport(false);
-            scroll.addView(mBuntalTabs, new FrameLayout.LayoutParams(-2, -1));
-            header.addView(scroll, tabs);
-        } else {
-            header.addView(mBuntalTabs, tabs);
-        }
+        mBuntalTabs.setGravity(Gravity.CENTER_VERTICAL | Gravity.CENTER_HORIZONTAL);
+        HorizontalScrollView scroll = new HorizontalScrollView(requireContext());
+        scroll.setHorizontalScrollBarEnabled(false);
+        scroll.setFillViewport(true);
+        scroll.setFocusable(false);
+        scroll.setClipToPadding(false);
+        scroll.addView(mBuntalTabs, new FrameLayout.LayoutParams(-2, -1));
+        header.addView(scroll, new LinearLayout.LayoutParams(0, -1, 1f));
+        addHeaderDivider(header, compact ? 8 : 16);
+        mBuntalSettings = new LinearLayout(requireContext());
+        mBuntalSettings.setGravity(Gravity.CENTER_VERTICAL);
+        header.addView(mBuntalSettings, new LinearLayout.LayoutParams(-2, -1));
         TextView search = iconButton(android.R.drawable.ic_menu_search, "Search");
         search.setOnClickListener(v -> SearchPresenter.instance(requireContext()).startSearch(null));
         search.setOnLongClickListener(v -> { SearchPresenter.instance(requireContext()).startVoice(); return true; });
-        header.addView(search, new LinearLayout.LayoutParams(dp(48), dp(44)));
+        LinearLayout.LayoutParams searchParams = new LinearLayout.LayoutParams(dp(compact ? 40 : 48), dp(44));
+        searchParams.leftMargin = dp(compact ? 6 : 12);
+        header.addView(search, searchParams);
         TextView voice = iconButton(android.R.drawable.ic_btn_speak_now, "Voice search");
         voice.setOnClickListener(v -> SearchPresenter.instance(requireContext()).startVoice());
-        LinearLayout.LayoutParams voiceParams = new LinearLayout.LayoutParams(dp(48), dp(44));
-        voiceParams.leftMargin = dp(6);
+        LinearLayout.LayoutParams voiceParams = new LinearLayout.LayoutParams(dp(compact ? 40 : 48), dp(44));
+        voiceParams.leftMargin = dp(compact ? 5 : 10);
         header.addView(voice, voiceParams);
         TextView profile = iconButton(R.drawable.browse_title_account, "Account");
         profile.setOnClickListener(v -> AccountSelectionPresenter.instance(requireContext()).nextAccountOrDialog());
-        LinearLayout.LayoutParams profileParams = new LinearLayout.LayoutParams(dp(48), dp(44));
-        profileParams.leftMargin = dp(6);
+        LinearLayout.LayoutParams profileParams = new LinearLayout.LayoutParams(dp(compact ? 40 : 48), dp(44));
+        profileParams.leftMargin = dp(compact ? 5 : 10);
         header.addView(profile, profileParams);
         return header;
+    }
+
+    private void addHeaderDivider(LinearLayout header, int margin) {
+        View divider = new View(requireContext());
+        divider.setBackgroundColor(0xff424242);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(1), dp(32));
+        params.setMargins(dp(margin), 0, dp(margin), 0);
+        header.addView(divider, params);
     }
 
     private View createFeaturedPanel() {
@@ -307,32 +319,39 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
     }
 
     private void rebuildBuntalTabs() {
-        if (mBuntalTabs == null) return;
-        mBuntalTabs.removeAllViews(); mTabViews.clear();
+        if (mBuntalTabs == null || mBuntalSettings == null) return;
+        mBuntalTabs.removeAllViews(); mBuntalSettings.removeAllViews(); mTabViews.clear();
         int[] ids = {MediaGroup.TYPE_HOME, MediaGroup.TYPE_SHORTS, MediaGroup.TYPE_KIDS_HOME,
                 MediaGroup.TYPE_HISTORY, MediaGroup.TYPE_SETTINGS};
         for (int id : ids) {
             BrowseSection section = mSections.get(id);
             if (section == null) continue;
-            TextView tab = remoteButton(section.getTitle());
+            boolean compact = getResources().getConfiguration().screenWidthDp < 850;
+            boolean settings = id == MediaGroup.TYPE_SETTINGS;
             int res = id == MediaGroup.TYPE_HOME ? R.drawable.icon_home :
                     id == MediaGroup.TYPE_SHORTS ? R.drawable.icon_shorts :
                     id == MediaGroup.TYPE_KIDS_HOME ? R.drawable.icon_kids_home :
                     id == MediaGroup.TYPE_HISTORY ? R.drawable.icon_history : R.drawable.icon_settings;
-            Drawable icon = ContextCompat.getDrawable(requireContext(), res);
-            if (icon != null) {
-                icon = icon.mutate(); icon.setTint(Color.WHITE);
-                icon.setBounds(0, 0, dp(19), dp(19));
-                tab.setCompoundDrawables(icon, null, null, null);
-                tab.setCompoundDrawablePadding(dp(5));
+            TextView tab = compact && settings ? iconButton(res, section.getTitle()) : remoteButton(section.getTitle());
+            tab.setContentDescription(section.getTitle());
+            if (!settings || !compact) {
+                tab.setTextSize(compact ? 14 : 16);
+                tab.setPadding(dp(compact ? 8 : 12), 0, dp(compact ? 8 : 12), 0);
+                Drawable icon = ContextCompat.getDrawable(requireContext(), res);
+                if (icon != null) {
+                    icon = icon.mutate(); icon.setTint(Color.WHITE);
+                    icon.setBounds(0, 0, dp(19), dp(19));
+                    tab.setCompoundDrawables(icon, null, null, null);
+                    tab.setCompoundDrawablePadding(dp(6));
+                }
             }
             tab.setTypeface(null, android.graphics.Typeface.BOLD);
             tab.setId(View.generateViewId());
             tab.setOnClickListener(v -> selectSection(indexOf(id), false));
-            boolean compact = getResources().getConfiguration().screenWidthDp < 850;
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(compact ? dp(108) : 0, dp(44), compact ? 0f : 1f);
-            lp.setMargins(dp(2), 0, dp(2), 0);
-            mBuntalTabs.addView(tab, lp); mTabViews.put(id, tab);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(compact && settings ? dp(40) : -2, dp(44));
+            lp.setMargins(dp(compact ? 4 : 8), 0, dp(compact ? 4 : 8), 0);
+            (settings ? mBuntalSettings : mBuntalTabs).addView(tab, lp);
+            mTabViews.put(id, tab);
         }
         updateBuntalSelection(getSelectedHeaderId());
     }
@@ -347,6 +366,9 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         mFeaturedItems.clear(); mFeaturedIndex = 0;
         if (mHeroDots != null) mHeroDots.removeAllViews();
         if (mBuntalHero != null) mBuntalHero.setVisibility(View.GONE);
+        if (mSectionFragmentFactory != null && mSectionFragmentFactory.getCurrentFragment() instanceof MultipleRowsFragment) {
+            ((MultipleRowsFragment) mSectionFragmentFactory.getCurrentFragment()).clearFeaturedPanel();
+        }
         if (mHeroImage != null) Glide.with(mHeroImage.getContext().getApplicationContext()).clear(mHeroImage);
     }
 
@@ -372,7 +394,8 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         if (mBuntalHero == null || group == null || getSelectedHeaderId() != MediaGroup.TYPE_HOME ||
                 group.getSection() == null || group.getSection().getId() != MediaGroup.TYPE_HOME) return;
         if (group.getAction() == VideoGroup.ACTION_REPLACE) clearFeatured();
-        if (group.isEmpty()) return;
+        if (group.isEmpty() || group.getAction() == VideoGroup.ACTION_REMOVE ||
+                group.getAction() == VideoGroup.ACTION_REMOVE_AUTHOR || group.getAction() == VideoGroup.ACTION_SYNC) return;
         for (Video video : group.getVideos()) {
             if (mFeaturedItems.size() >= 4) break;
             if (video == null || !video.hasVideo() || video.isContentBlocked() || TextUtils.isEmpty(video.getTitle())) continue;
@@ -391,6 +414,10 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
             dot.setSelected(index == mFeaturedIndex);
         }
         if (mFeaturedVideo == null && !mFeaturedItems.isEmpty()) showFeatured(0);
+        if (mFeaturedVideo != null && mSectionFragmentFactory.getCurrentFragment() instanceof MultipleRowsFragment) {
+            int height = Math.max(168, Math.min(260, (int)(getResources().getConfiguration().screenHeightDp * .40f)));
+            ((MultipleRowsFragment) mSectionFragmentFactory.getCurrentFragment()).setFeaturedPanel(mBuntalHero, dp(height), dp(20), dp(8));
+        }
     }
 
     @Override
@@ -750,7 +777,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
     public void onDestroyView() {
         clearFeatured();
         mTabViews.clear();
-        mBuntalTabs = null; mBuntalHero = null; mHeroImage = null; mHeroDots = null;
+        mBuntalTabs = null; mBuntalSettings = null; mBuntalHero = null; mHeroImage = null; mHeroDots = null;
         mSectionFragmentFactory.cleanup();
 
         super.onDestroyView();
