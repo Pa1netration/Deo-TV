@@ -67,10 +67,14 @@ public class BrowseSectionFragmentFactory extends BrowseSupportFragment.Fragment
                 fragment = new VideoRowsFragment();
                 Bundle args = new Bundle();
                 args.putBoolean("buntal_home", header != null && header.getId() == MediaGroup.TYPE_HOME);
+                args.putBoolean("buntal_cinematic", header != null && header.getId() == MediaGroup.TYPE_KIDS_HOME);
                 fragment.setArguments(args);
                 break;
             case BrowseSection.TYPE_GRID:
                 fragment = new VideoGridFragment();
+                Bundle gridArgs = new Bundle();
+                gridArgs.putBoolean("buntal_cinematic", header != null && header.getId() == MediaGroup.TYPE_HISTORY);
+                fragment.setArguments(gridArgs);
                 break;
             case BrowseSection.TYPE_SHORTS_GRID:
                 fragment = new ShortsGridFragment();

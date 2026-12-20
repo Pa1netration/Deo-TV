@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="buntal_settings_tile_width">180dp</dimen>
+    <color name="buntal_search_orb">#383838</color>
+    <color name="buntal_search_orb_bright">#C42C30</color>
+</resources>

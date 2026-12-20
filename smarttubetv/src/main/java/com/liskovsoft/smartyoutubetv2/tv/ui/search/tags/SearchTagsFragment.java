@@ -57,7 +57,7 @@ public class SearchTagsFragment extends SearchTagsFragmentBase {
         mIsFragmentCreated = true;
         mSearchPresenter = SearchPresenter.instance(getContext());
         mSearchPresenter.setView(this);
-        mCardPresenter = new VideoCardPresenter();
+        mCardPresenter = new VideoCardPresenter(true);
         mShortsPresenter = new ShortsCardPresenter();
         mSearchGroupAdapters = new HashMap<>();
         mSearchData = SearchData.instance(getContext());

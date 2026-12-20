@@ -70,8 +70,8 @@ public class SettingsGridFragment extends GridFragment implements SettingsSectio
 
     private void setupAdapter() {
         VerticalGridPresenter presenter = new VerticalGridPresenter(ViewUtil.FOCUS_ZOOM_FACTOR, ViewUtil.FOCUS_DIMMER_ENABLED);
-        presenter.enableChildRoundedCorners(getMainUIData().isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS));
-        presenter.setNumberOfColumns(GridFragmentHelper.getMaxColsNum(getContext(), R.dimen.settings_card_width));
+        presenter.enableChildRoundedCorners(true);
+        presenter.setNumberOfColumns(Math.max(1, GridFragmentHelper.getMaxColsNum(getContext(), R.dimen.buntal_settings_tile_width)));
         setGridPresenter(presenter);
 
         if (mSettingsAdapter == null) {

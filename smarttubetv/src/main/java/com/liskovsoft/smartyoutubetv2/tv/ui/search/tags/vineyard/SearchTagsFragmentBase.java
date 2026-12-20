@@ -62,7 +62,19 @@ public abstract class SearchTagsFragmentBase extends SearchSupportFragment
 
         mProgressBarManager = new ProgressBarManager();
         mResultsPresenter = new CustomListRowPresenter();
-        mResultsPresenter.enableChildRoundedCorners(getMainUIData().isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS));
+        mResultsPresenter.enableChildRoundedCorners(true);
+        mResultsPresenter.setHeaderPresenter(new androidx.leanback.widget.RowHeaderPresenter() {
+            @Override public androidx.leanback.widget.Presenter.ViewHolder onCreateViewHolder(ViewGroup parent) {
+                androidx.leanback.widget.Presenter.ViewHolder holder = super.onCreateViewHolder(parent);
+                android.widget.TextView title = holder.view.findViewById(androidx.leanback.R.id.row_header);
+                if (title != null) {
+                    title.setTextColor(android.graphics.Color.WHITE);
+                    title.setTextSize(22);
+                    title.setTypeface(null, android.graphics.Typeface.BOLD);
+                }
+                return holder;
+            }
+        });
         mResultsAdapter = new ArrayObjectAdapter(mResultsPresenter);
         mTagsPresenter = new TagPresenter();
         mSearchTagsAdapter = new TagAdapter(getContext(), mTagsPresenter, "");

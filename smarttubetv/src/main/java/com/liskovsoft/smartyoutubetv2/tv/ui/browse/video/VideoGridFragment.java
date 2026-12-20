@@ -54,7 +54,7 @@ public class VideoGridFragment extends GridFragment implements VideoSection {
         }
 
         mMainPresenter = getMainPresenter();
-        mCardPresenter = isShorts() ? new ShortsCardPresenter() : new VideoCardPresenter();
+        mCardPresenter = isShorts() ? new ShortsCardPresenter() : new VideoCardPresenter(isCinematicSection());
         mBackgroundManager = ((LeanbackActivity) getActivity()).getBackgroundManager();
         mVideoGridScale = MainUIData.instance(getActivity()).getVideoGridScale();
 
@@ -93,7 +93,7 @@ public class VideoGridFragment extends GridFragment implements VideoSection {
         presenter.setNumberOfColumns(
                 GridFragmentHelper.getMaxColsNum(getContext(), isShorts() ? R.dimen.shorts_card_width : R.dimen.card_width, mVideoGridScale)
         );
-        presenter.enableChildRoundedCorners(getMainUIData().isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS));
+        presenter.enableChildRoundedCorners(isCinematicSection() || getMainUIData().isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS));
         setGridPresenter(presenter);
 
         if (mGridAdapter == null) {
@@ -240,6 +240,10 @@ public class VideoGridFragment extends GridFragment implements VideoSection {
         }
 
         return mGridAdapter.isEmpty();
+    }
+
+    private boolean isCinematicSection() {
+        return !isShorts() && getArguments() != null && getArguments().getBoolean("buntal_cinematic", false);
     }
 
     protected boolean isShorts() {

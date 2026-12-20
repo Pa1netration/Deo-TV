@@ -109,7 +109,7 @@ public abstract class MultipleRowsFragment extends RowsSupportFragment implement
         super.onCreate(savedInstanceState);
         
         mMainPresenter = getMainPresenter();
-        mCardPresenter = new VideoCardPresenter(isCinematicHome());
+        mCardPresenter = new VideoCardPresenter(isCinematicSection());
         mShortsPresenter = new ShortsCardPresenter();
         mBackgroundManager = ((LeanbackActivity) getActivity()).getBackgroundManager();
 
@@ -125,6 +125,8 @@ public abstract class MultipleRowsFragment extends RowsSupportFragment implement
     protected abstract VideoGroupPresenter getMainPresenter();
 
     protected boolean isCinematicHome() { return false; }
+
+    protected boolean isCinematicSection() { return isCinematicHome(); }
 
     private void applyPendingUpdates() {
         // prevent modification within update method
@@ -144,8 +146,8 @@ public abstract class MultipleRowsFragment extends RowsSupportFragment implement
 
         if (mRowsAdapter == null) {
             mRowPresenter = new CustomListRowPresenter();
-            mRowPresenter.enableChildRoundedCorners(isCinematicHome() || getMainUIData().isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS));
-            if (isCinematicHome()) {
+            mRowPresenter.enableChildRoundedCorners(isCinematicSection() || getMainUIData().isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS));
+            if (isCinematicSection()) {
                 mRowPresenter.setHeaderPresenter(new androidx.leanback.widget.RowHeaderPresenter() {
                     @Override public Presenter.ViewHolder onCreateViewHolder(android.view.ViewGroup parent) {
                         Presenter.ViewHolder holder = super.onCreateViewHolder(parent);
