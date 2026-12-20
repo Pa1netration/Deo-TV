@@ -43,6 +43,10 @@ public class VideoCardPresenter extends LongClickPresenter {
     private int mThumbQuality;
     private int mWidth;
     private int mHeight;
+    private final boolean mCinematicHome;
+
+    public VideoCardPresenter() { this(false); }
+    public VideoCardPresenter(boolean cinematicHome) { mCinematicHome = cinematicHome; }
 
     @Override
     public ViewHolder onCreateViewHolder(ViewGroup parent) {
@@ -75,7 +79,7 @@ public class VideoCardPresenter extends LongClickPresenter {
             }
         };
 
-        cardView.setTitleLinesNum(isCardMultilineTitleEnabled ? 2 : 1);
+        cardView.setTitleLinesNum(mCinematicHome || isCardMultilineTitleEnabled ? 2 : 1);
         cardView.setContentLinesNum(isCardMultilineSubtitleEnabled ? 2 : 1);
         cardView.enableTextAutoScroll(isCardTextAutoScrollEnabled);
         cardView.setTextScrollSpeed(cardTextScrollSpeed);
@@ -88,13 +92,28 @@ public class VideoCardPresenter extends LongClickPresenter {
         //if (VERSION.SDK_INT >= 23 && MainUIData.instance(context).isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS)) {
         //    cardView.setForeground(ContextCompat.getDrawable(context, R.drawable.lb_card_outline));
         //}
+        if (mCinematicHome) {
+            TextView title = cardView.findViewById(R.id.title_text);
+            if (title != null) title.setTypeface(null, android.graphics.Typeface.BOLD);
+            if (VERSION.SDK_INT >= 23) {
+                android.graphics.drawable.GradientDrawable outline = new android.graphics.drawable.GradientDrawable();
+                float density = context.getResources().getDisplayMetrics().density;
+                outline.setColor(android.graphics.Color.TRANSPARENT);
+                outline.setCornerRadius(8 * density);
+                outline.setStroke(Math.max(1, Math.round(2 * density)), android.graphics.Color.WHITE);
+                android.graphics.drawable.StateListDrawable focus = new android.graphics.drawable.StateListDrawable();
+                focus.addState(new int[]{android.R.attr.state_focused}, outline);
+                focus.addState(new int[]{}, new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
+                cardView.setForeground(focus);
+            }
+        }
         updateCardBackgroundColor(cardView, false);
         return new ViewHolder(cardView);
     }
 
     private void updateCardBackgroundColor(ComplexImageCardView view, boolean selected) {
-        int backgroundColor = selected ? mSelectedBackgroundColor : mDefaultBackgroundColor;
-        int textColor = selected ? mSelectedTextColor : mDefaultTextColor;
+        int backgroundColor = mCinematicHome ? (selected ? 0xff333333 : 0xff171717) : selected ? mSelectedBackgroundColor : mDefaultBackgroundColor;
+        int textColor = mCinematicHome ? android.graphics.Color.WHITE : selected ? mSelectedTextColor : mDefaultTextColor;
 
         // Both background colors should be set because the view's
         // background is temporarily visible during animations.
@@ -112,7 +131,7 @@ public class VideoCardPresenter extends LongClickPresenter {
         }
         TextView contentText = view.findViewById(R.id.content_text);
         if (contentText != null) {
-            contentText.setTextColor(textColor);
+            contentText.setTextColor(mCinematicHome ? 0xffbbbbbb : textColor);
         }
     }
 

@@ -53,6 +53,9 @@ import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.headers.ExtendedHeaders
 import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.misc.ProgressBarManager;
 
 import java.util.HashMap;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /*
@@ -70,7 +73,10 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
     private boolean mFocusOnContent;
     private CrashRestorer mCrashRestorer;
     private LinearLayout mBuntalTabs;
-    private LinearLayout mBuntalHero;
+    private FrameLayout mBuntalHero;
+    private LinearLayout mHeroDots;
+    private final List<Video> mFeaturedItems = new ArrayList<>();
+    private int mFeaturedIndex;
     private ImageView mHeroImage;
     private TextView mHeroTitle, mHeroAuthor, mHeroWatch, mHeroOptions;
     private Video mFeaturedVideo;
@@ -128,8 +134,11 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         screen.setOrientation(LinearLayout.VERTICAL);
         screen.setBackgroundColor(Color.rgb(19, 19, 19));
         screen.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
-        screen.addView(createBuntalHeader(), new LinearLayout.LayoutParams(-1, dp(64)));
-        screen.addView(createFeaturedPanel(), new LinearLayout.LayoutParams(-1, dp(178)));
+        screen.addView(createBuntalHeader(), new LinearLayout.LayoutParams(-1, dp(68)));
+        int heroHeight = Math.max(168, Math.min(260, (int)(getResources().getConfiguration().screenHeightDp * .40f)));
+        LinearLayout.LayoutParams heroParams = new LinearLayout.LayoutParams(-1, dp(heroHeight));
+        heroParams.setMargins(dp(20), dp(5), dp(20), dp(8));
+        screen.addView(createFeaturedPanel(), heroParams);
         screen.addView(root, new LinearLayout.LayoutParams(-1, 0, 1f));
         return screen;
     }
@@ -165,7 +174,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         StateListDrawable bg = new StateListDrawable();
         bg.addState(new int[]{android.R.attr.state_focused}, pill(0xffd92929, Color.WHITE, 20));
         bg.addState(new int[]{android.R.attr.state_selected}, pill(0xffc62828, 0, 20));
-        bg.addState(new int[]{}, pill(0xff292929, 0, 20));
+        bg.addState(new int[]{}, pill(0xff171717, 0, 20));
         v.setBackground(bg);
         return v;
     }
@@ -187,13 +196,16 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         LinearLayout header = new LinearLayout(requireContext());
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(dp(16), dp(6), dp(16), dp(6));
+        header.setPadding(dp(18), dp(6), dp(18), dp(6));
+        header.setBackgroundColor(0xff101010);
         ImageView logo = new ImageView(requireContext());
         logo.setImageResource(R.mipmap.app_icon);
         logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
         header.addView(logo, new LinearLayout.LayoutParams(dp(40), dp(40)));
         TextView brand = new TextView(requireContext());
-        brand.setText("Buntal TV");
+        android.text.SpannableString brandText = new android.text.SpannableString("Buntal TV");
+        brandText.setSpan(new android.text.style.ForegroundColorSpan(0xffed302d), 7, 9, 0);
+        brand.setText(brandText);
         brand.setTextColor(Color.WHITE);
         brand.setTextSize(20);
         brand.setTypeface(null, android.graphics.Typeface.BOLD);
@@ -203,8 +215,8 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         mBuntalTabs.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams tabs = new LinearLayout.LayoutParams(0, -1, 1f);
         tabs.leftMargin = dp(12);
-        if (getResources().getConfiguration().screenWidthDp < 720) {
-            brand.setVisibility(View.GONE);
+        if (getResources().getConfiguration().screenWidthDp < 850) {
+            if (getResources().getConfiguration().screenWidthDp < 540) brand.setVisibility(View.GONE);
             HorizontalScrollView scroll = new HorizontalScrollView(requireContext());
             scroll.setHorizontalScrollBarEnabled(false);
             scroll.setFillViewport(false);
@@ -231,38 +243,65 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
     }
 
     private View createFeaturedPanel() {
-        mBuntalHero = new LinearLayout(requireContext());
-        mBuntalHero.setOrientation(LinearLayout.HORIZONTAL);
-        mBuntalHero.setGravity(Gravity.CENTER_VERTICAL);
-        mBuntalHero.setPadding(dp(24), dp(12), dp(24), dp(12));
-        mBuntalHero.setBackground(pill(0xff161b20, 0xffd92929, 14));
+        mBuntalHero = new FrameLayout(requireContext());
+        mBuntalHero.setBackground(pill(0xff131b24, 0, 14));
+        mBuntalHero.setClipToOutline(true);
+        mHeroImage = new ImageView(requireContext());
+        mHeroImage.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        // Keep the left side readable while using the actual featured thumbnail on the right.
+        LinearLayout backdrop = new LinearLayout(requireContext());
+        backdrop.addView(new View(requireContext()), new LinearLayout.LayoutParams(0, -1, .32f));
+        backdrop.addView(mHeroImage, new LinearLayout.LayoutParams(0, -1, .68f));
+        mBuntalHero.addView(backdrop, new FrameLayout.LayoutParams(-1, -1));
+        View scrim = new View(requireContext());
+        scrim.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{0xff10151c, 0xee10151c, 0x8810151c, 0x0010151c}));
+        mBuntalHero.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
+        LinearLayout overlay = new LinearLayout(requireContext());
+        overlay.setPadding(dp(24), dp(10), dp(24), dp(10));
+        overlay.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout copy = new LinearLayout(requireContext());
         copy.setOrientation(LinearLayout.VERTICAL);
         copy.setGravity(Gravity.CENTER_VERTICAL);
-        mBuntalHero.addView(copy, new LinearLayout.LayoutParams(0, -1, 1.1f));
+        overlay.addView(copy, new LinearLayout.LayoutParams(0, -1, .57f));
+        overlay.addView(new View(requireContext()), new LinearLayout.LayoutParams(0, 1, .43f));
         TextView label = new TextView(requireContext());
-        label.setText("FEATURED"); label.setTextColor(0xffff6666); label.setTextSize(13);
-        copy.addView(label);
+        label.setText("FEATURED"); label.setTextColor(Color.WHITE); label.setTextSize(12);
+        label.setTypeface(null, android.graphics.Typeface.BOLD);
+        label.setBackground(pill(0xff812122, 0, 8));
+        label.setPadding(dp(10), dp(3), dp(10), dp(3));
+        copy.addView(label, new LinearLayout.LayoutParams(-2, -2));
         mHeroTitle = new TextView(requireContext());
-        mHeroTitle.setTextColor(Color.WHITE); mHeroTitle.setTextSize(24);
+        mHeroTitle.setTextColor(Color.WHITE); mHeroTitle.setTextSize(27);
         mHeroTitle.setTypeface(null, android.graphics.Typeface.BOLD);
         mHeroTitle.setMaxLines(2); mHeroTitle.setEllipsize(TextUtils.TruncateAt.END);
         copy.addView(mHeroTitle);
         mHeroAuthor = new TextView(requireContext());
-        mHeroAuthor.setTextColor(0xffcccccc); mHeroAuthor.setSingleLine(true); mHeroAuthor.setTextSize(14);
+        mHeroAuthor.setTextColor(0xffdddddd); mHeroAuthor.setSingleLine(true); mHeroAuthor.setTextSize(14);
         copy.addView(mHeroAuthor);
         LinearLayout actions = new LinearLayout(requireContext());
+        LinearLayout.LayoutParams actionsParams = new LinearLayout.LayoutParams(-2, -2);
+        actionsParams.topMargin = dp(5);
         mHeroWatch = remoteButton("▶ Watch Now");
-        mHeroWatch.setOnClickListener(v -> { if (mFeaturedVideo != null) mBrowsePresenter.onVideoItemClicked(mFeaturedVideo); });
-        actions.addView(mHeroWatch, new LinearLayout.LayoutParams(-2, dp(42)));
-        mHeroOptions = remoteButton("Options");
-        mHeroOptions.setOnClickListener(v -> { if (mFeaturedVideo != null) mBrowsePresenter.onVideoItemLongClicked(mFeaturedVideo); });
-        LinearLayout.LayoutParams opt = new LinearLayout.LayoutParams(-2, dp(42)); opt.leftMargin=dp(8);
-        actions.addView(mHeroOptions, opt); copy.addView(actions);
-        mHeroImage = new ImageView(requireContext()); mHeroImage.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        mHeroImage.setBackground(pill(0xff161b20, 0, 12)); mHeroImage.setClipToOutline(true);
-        LinearLayout.LayoutParams image = new LinearLayout.LayoutParams(0, -1, 1f); image.leftMargin=dp(16);
-        mBuntalHero.addView(mHeroImage, image);
+        StateListDrawable watchBg = new StateListDrawable();
+        watchBg.addState(new int[]{android.R.attr.state_focused}, pill(0xffd92929, Color.WHITE, 10));
+        watchBg.addState(new int[]{}, pill(0xff444444, 0, 10));
+        mHeroWatch.setBackground(watchBg);
+        mHeroWatch.setOnClickListener(v -> { if (mFeaturedVideo != null && !mFeaturedVideo.isContentBlocked()) mBrowsePresenter.onVideoItemClicked(mFeaturedVideo); });
+        actions.addView(mHeroWatch, new LinearLayout.LayoutParams(-2, dp(40)));
+        mHeroOptions = remoteButton("ⓘ Details");
+        mHeroOptions.setOnClickListener(v -> { if (mFeaturedVideo != null && !mFeaturedVideo.isContentBlocked()) mBrowsePresenter.onVideoItemLongClicked(mFeaturedVideo); });
+        LinearLayout.LayoutParams opt = new LinearLayout.LayoutParams(-2, dp(40)); opt.leftMargin=dp(8);
+        actions.addView(mHeroOptions, opt); copy.addView(actions, actionsParams);
+        mBuntalHero.addView(overlay, new FrameLayout.LayoutParams(-1, -1));
+        mHeroDots = new LinearLayout(requireContext());
+        mHeroDots.setGravity(Gravity.CENTER);
+        FrameLayout.LayoutParams dots = new FrameLayout.LayoutParams(-2, dp(32), Gravity.BOTTOM | Gravity.RIGHT);
+        dots.rightMargin = dp(16); dots.bottomMargin = dp(6);
+        mBuntalHero.addView(mHeroDots, dots);
+        // A static border is cheap to render; actual remote focus is marked on the controls.
+        GradientDrawable border = pill(Color.TRANSPARENT, 0xffed302d, 14);
+        mBuntalHero.setForeground(border);
         mBuntalHero.setVisibility(View.GONE);
         return mBuntalHero;
     }
@@ -276,10 +315,22 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
             BrowseSection section = mSections.get(id);
             if (section == null) continue;
             TextView tab = remoteButton(section.getTitle());
+            int res = id == MediaGroup.TYPE_HOME ? R.drawable.icon_home :
+                    id == MediaGroup.TYPE_SHORTS ? R.drawable.icon_shorts :
+                    id == MediaGroup.TYPE_KIDS_HOME ? R.drawable.icon_kids_home :
+                    id == MediaGroup.TYPE_HISTORY ? R.drawable.icon_history : R.drawable.icon_settings;
+            Drawable icon = ContextCompat.getDrawable(requireContext(), res);
+            if (icon != null) {
+                icon = icon.mutate(); icon.setTint(Color.WHITE);
+                icon.setBounds(0, 0, dp(19), dp(19));
+                tab.setCompoundDrawables(icon, null, null, null);
+                tab.setCompoundDrawablePadding(dp(5));
+            }
+            tab.setTypeface(null, android.graphics.Typeface.BOLD);
             tab.setId(View.generateViewId());
             tab.setOnClickListener(v -> selectSection(indexOf(id), false));
-            boolean compact = getResources().getConfiguration().screenWidthDp < 720;
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(compact ? dp(92) : 0, dp(44), compact ? 0f : 1f);
+            boolean compact = getResources().getConfiguration().screenWidthDp < 850;
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(compact ? dp(108) : 0, dp(44), compact ? 0f : 1f);
             lp.setMargins(dp(2), 0, dp(2), 0);
             mBuntalTabs.addView(tab, lp); mTabViews.put(id, tab);
         }
@@ -293,24 +344,53 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
 
     private void clearFeatured() {
         mFeaturedVideo = null;
+        mFeaturedItems.clear(); mFeaturedIndex = 0;
+        if (mHeroDots != null) mHeroDots.removeAllViews();
         if (mBuntalHero != null) mBuntalHero.setVisibility(View.GONE);
         if (mHeroImage != null) Glide.with(mHeroImage.getContext().getApplicationContext()).clear(mHeroImage);
+    }
+
+    private void showFeatured(int index) {
+        if (index < 0 || index >= mFeaturedItems.size() || mHeroImage == null) return;
+        Video video = mFeaturedItems.get(index);
+        if (video.isContentBlocked()) return;
+        mFeaturedIndex = index;
+        mFeaturedVideo = video;
+        mHeroTitle.setText(video.getTitle());
+        long seconds = video.getDurationMs() / 1000;
+        String duration = seconds > 0 ? String.format(Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60) : "";
+        String author = video.getAuthor();
+        mHeroAuthor.setText((author != null ? author : "") + (duration.isEmpty() ? "" : "  •  " + duration));
+        Glide.with(mHeroImage.getContext().getApplicationContext()).asBitmap().load(video.getCardImageUrl())
+                .placeholder(R.drawable.card_placeholder).error(R.drawable.card_placeholder)
+                .override(dp(640), dp(260)).into(mHeroImage);
+        for (int i = 0; i < mHeroDots.getChildCount(); i++) mHeroDots.getChildAt(i).setSelected(i == index);
+        mBuntalHero.setVisibility(View.VISIBLE);
     }
 
     private void updateFeatured(VideoGroup group) {
         if (mBuntalHero == null || group == null || getSelectedHeaderId() != MediaGroup.TYPE_HOME ||
                 group.getSection() == null || group.getSection().getId() != MediaGroup.TYPE_HOME) return;
         if (group.getAction() == VideoGroup.ACTION_REPLACE) clearFeatured();
-        if (mFeaturedVideo != null || group.isEmpty()) return;
+        if (group.isEmpty()) return;
         for (Video video : group.getVideos()) {
-            if (video == null || !video.hasVideo() || video.isContentBlocked()) continue;
-            mFeaturedVideo = video;
-            mHeroTitle.setText(video.getTitle()); mHeroAuthor.setText(video.getAuthor());
-            Glide.with(mHeroImage.getContext().getApplicationContext()).asBitmap().load(video.getCardImageUrl()).placeholder(R.drawable.card_placeholder)
-                    .error(R.drawable.card_placeholder).override(dp(440), dp(178)).into(mHeroImage);
-            mBuntalHero.setVisibility(View.VISIBLE);
-            break;
+            if (mFeaturedItems.size() >= 4) break;
+            if (video == null || !video.hasVideo() || video.isContentBlocked() || TextUtils.isEmpty(video.getTitle())) continue;
+            boolean exists = false;
+            for (Video item : mFeaturedItems) if (TextUtils.equals(item.videoId, video.videoId)) { exists = true; break; }
+            if (exists) continue;
+            final int index = mFeaturedItems.size();
+            mFeaturedItems.add(video);
+            TextView dot = remoteButton("●");
+            dot.setTextSize(13);
+            dot.setContentDescription("Featured video " + (index + 1));
+            dot.setOnClickListener(v -> showFeatured(index));
+            LinearLayout.LayoutParams dotParams = new LinearLayout.LayoutParams(dp(36), dp(32));
+            dotParams.leftMargin = dp(3);
+            mHeroDots.addView(dot, dotParams);
+            dot.setSelected(index == mFeaturedIndex);
         }
+        if (mFeaturedVideo == null && !mFeaturedItems.isEmpty()) showFeatured(0);
     }
 
     @Override
@@ -670,7 +750,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
     public void onDestroyView() {
         clearFeatured();
         mTabViews.clear();
-        mBuntalTabs = null; mBuntalHero = null; mHeroImage = null;
+        mBuntalTabs = null; mBuntalHero = null; mHeroImage = null; mHeroDots = null;
         mSectionFragmentFactory.cleanup();
 
         super.onDestroyView();

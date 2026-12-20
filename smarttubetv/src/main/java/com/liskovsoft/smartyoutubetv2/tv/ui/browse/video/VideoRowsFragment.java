@@ -16,6 +16,11 @@ public class VideoRowsFragment extends MultipleRowsFragment {
     }
 
     @Override
+    protected boolean isCinematicHome() {
+        return getArguments() != null && getArguments().getBoolean("buntal_home", false);
+    }
+
+    @Override
     protected VideoGroupPresenter getMainPresenter() {
         return BrowsePresenter.instance(getContext());
     }

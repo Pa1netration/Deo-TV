@@ -1,6 +1,8 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.browse;
 
 import androidx.fragment.app.Fragment;
+import android.os.Bundle;
+import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
 import androidx.leanback.app.BrowseSupportFragment;
 import androidx.leanback.widget.HeaderItem;
 import androidx.leanback.widget.Row;
@@ -63,6 +65,9 @@ public class BrowseSectionFragmentFactory extends BrowseSupportFragment.Fragment
         switch (mFragmentType) {
             case BrowseSection.TYPE_ROW:
                 fragment = new VideoRowsFragment();
+                Bundle args = new Bundle();
+                args.putBoolean("buntal_home", header != null && header.getId() == MediaGroup.TYPE_HOME);
+                fragment.setArguments(args);
                 break;
             case BrowseSection.TYPE_GRID:
                 fragment = new VideoGridFragment();

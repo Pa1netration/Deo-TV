@@ -58,7 +58,7 @@ public abstract class MultipleRowsFragment extends RowsSupportFragment implement
         super.onCreate(savedInstanceState);
         
         mMainPresenter = getMainPresenter();
-        mCardPresenter = new VideoCardPresenter();
+        mCardPresenter = new VideoCardPresenter(isCinematicHome());
         mShortsPresenter = new ShortsCardPresenter();
         mBackgroundManager = ((LeanbackActivity) getActivity()).getBackgroundManager();
 
@@ -72,6 +72,8 @@ public abstract class MultipleRowsFragment extends RowsSupportFragment implement
     }
 
     protected abstract VideoGroupPresenter getMainPresenter();
+
+    protected boolean isCinematicHome() { return false; }
 
     private void applyPendingUpdates() {
         // prevent modification within update method
@@ -91,7 +93,21 @@ public abstract class MultipleRowsFragment extends RowsSupportFragment implement
 
         if (mRowsAdapter == null) {
             mRowPresenter = new CustomListRowPresenter();
-            mRowPresenter.enableChildRoundedCorners(getMainUIData().isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS));
+            mRowPresenter.enableChildRoundedCorners(isCinematicHome() || getMainUIData().isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS));
+            if (isCinematicHome()) {
+                mRowPresenter.setHeaderPresenter(new androidx.leanback.widget.RowHeaderPresenter() {
+                    @Override public Presenter.ViewHolder onCreateViewHolder(android.view.ViewGroup parent) {
+                        Presenter.ViewHolder holder = super.onCreateViewHolder(parent);
+                        android.widget.TextView title = holder.view.findViewById(androidx.leanback.R.id.row_header);
+                        if (title != null) {
+                            title.setTextColor(android.graphics.Color.WHITE);
+                            title.setTextSize(22);
+                            title.setTypeface(null, android.graphics.Typeface.BOLD);
+                        }
+                        return holder;
+                    }
+                });
+            }
 
             ClassPresenterSelector presenterSelector = new ClassPresenterSelector();
             presenterSelector.addClassPresenter(ListRow.class, mRowPresenter);

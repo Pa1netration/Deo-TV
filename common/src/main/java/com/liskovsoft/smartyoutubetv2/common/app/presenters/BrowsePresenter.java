@@ -295,10 +295,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         int bootSectionId = MediaGroup.TYPE_HOME;
         mBootSectionIndex = 0;
 
-        // Empty Home on first run fix. Switch to something non-empty.
-        if (!getSignInService().isSigned() && VideoStateService.instance(getContext()).isEmpty()) {
-            bootSectionId = MediaGroup.TYPE_KIDS_HOME;
-        }
+        // Home has its own guest fallback; always start there on a fresh launch.
 
         int index = 0;
 
@@ -647,8 +644,12 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
                 }
                 break;
             case BrowseSection.TYPE_ROW:
-                Observable<List<MediaGroup>> groups = mRowMapping.get(section.getId());
-                updateVideoRows(section, groups, section.isAuthOnly());
+                if (section.getId() == MediaGroup.TYPE_HOME) {
+                    updateHomeRows(section);
+                } else {
+                    Observable<List<MediaGroup>> groups = mRowMapping.get(section.getId());
+                    updateVideoRows(section, groups, section.isAuthOnly());
+                }
                 break;
             case BrowseSection.TYPE_SETTINGS_GRID:
                 Callable<List<SettingsItem>> items = mSettingsGridMapping.get(section.getId());
@@ -678,6 +679,77 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         videoGroup.setTitle(section.getTitle());
         getView().updateSection(videoGroup);
         getView().showProgressBar(false);
+    }
+
+    /** Home uses public Home first, then the existing Kids feed if Home has no usable rows. */
+    private void updateHomeRows(BrowseSection section) {
+        disposeActions();
+        if (getView() == null) return;
+        getView().showProgressBar(true);
+        VideoGroup reset = VideoGroup.from(section);
+        reset.setAction(VideoGroup.ACTION_REPLACE);
+        getView().updateSection(reset);
+        AtomicInteger groupIndex = new AtomicInteger(-1);
+        Observable<List<VideoGroup>> primary = homeRows(section, false, groupIndex);
+        Observable<List<VideoGroup>> fallback = homeRows(section, true, groupIndex);
+        final boolean[] displayed = {false};
+        Disposable action = primary.switchIfEmpty(fallback).subscribe(rows -> {
+            if (getView() == null || mCurrentSection != section) return;
+            displayed[0] = true;
+            getView().showProgressBar(false);
+            for (VideoGroup row : rows) {
+                getView().updateSection(row);
+                mBrowseProcessor.process(row);
+                continueGroupIfNeeded(row, false);
+            }
+        }, error -> {
+            Log.e(TAG, "Buntal Home: %s", error.getMessage());
+            if (!displayed[0]) showHomeRetry(section);
+        }, () -> {
+            if (!displayed[0]) showHomeRetry(section);
+        });
+        mActions.add(action);
+    }
+
+    private Observable<List<VideoGroup>> homeRows(BrowseSection section, boolean kids, AtomicInteger index) {
+        return Observable.defer(() -> kids ? getContentService().getKidsHomeObserve() : getContentService().getHomeObserve())
+                .map(groups -> {
+                    List<MediaGroup> source = new ArrayList<>(groups);
+                    Helpers.removeIf(source, group -> group == null);
+                    filterHomeIfNeeded(source);
+                    List<VideoGroup> result = new ArrayList<>();
+                    for (MediaGroup group : source) {
+                        if (group == null || group.isEmpty()) continue;
+                        // VideoGroup.from applies the existing always-on safety and channel policy.
+                        VideoGroup row = VideoGroup.from(group, section, index.get() + 1);
+                        if (row.isEmpty()) continue;
+                        index.incrementAndGet();
+                        if (TextUtils.isEmpty(row.getTitle()) || section.getTitle().equals(row.getTitle())) {
+                            row.setTitle(kids ? "Kids & Learning" : getContext().getString(R.string.suggestions));
+                        }
+                        result.add(row);
+                    }
+                    return result;
+                })
+                .filter(rows -> !rows.isEmpty())
+                .onErrorResumeNext((Throwable error) -> {
+                    Log.e(TAG, "Buntal Home feed (%s): %s", kids ? "Kids" : "Home", error.getMessage());
+                    return Observable.empty();
+                });
+    }
+
+    private void showHomeRetry(BrowseSection section) {
+        if (getView() == null || mCurrentSection != section) return;
+        getView().showProgressBar(false);
+        getView().showError(new ErrorFragmentData() {
+            @Override public void onAction() {
+                if (mCurrentSection == section) refresh(false);
+            }
+            @Override public String getMessage() {
+                return "No videos available. Check your connection and try again.";
+            }
+            @Override public String getActionText() { return "Retry"; }
+        });
     }
 
     private void updateVideoRows(BrowseSection section, Observable<List<MediaGroup>> groups, boolean authCheck) {
