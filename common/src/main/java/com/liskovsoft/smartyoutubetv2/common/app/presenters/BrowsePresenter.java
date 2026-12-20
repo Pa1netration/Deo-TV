@@ -42,6 +42,7 @@ import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager;
 import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager.AccountChangeListener;
 import com.liskovsoft.smartyoutubetv2.common.prefs.AccountsData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.BlockedChannelData;
+import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 
@@ -79,6 +80,8 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     private int mBootstrapSectionId = -1;
     private boolean mBuntalShortsAutoplay;
     private boolean mBuntalBrowseResumed;
+    private boolean mBuntalHomeRowsReady;
+    private String mBuntalResumeSignature;
     private Video mBuntalFirstShort;
     private final Runnable mOpenBuntalFirstShort = () -> {
         Video item = mBuntalFirstShort;
@@ -177,6 +180,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         super.onViewResumed();
         mBuntalBrowseResumed = true;
 
+        if (mBuntalHomeRowsReady && isHomeSection()) updateBuntalContinueWatching(mCurrentSection);
         refreshIfNeeded();
     }
 
@@ -434,6 +438,8 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     public void onViewDestroyed() {
         super.onViewDestroyed();
         mBuntalBrowseResumed = false;
+        mBuntalHomeRowsReady = false;
+        mBuntalResumeSignature = null;
         requestBuntalShortsAutoplay(false);
         disposeActions();
         saveSelectedItems();
@@ -522,6 +528,8 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     public void onSectionFocused(int sectionId) {
         if (sectionId != MediaGroup.TYPE_SHORTS) requestBuntalShortsAutoplay(false);
         saveSelectedItems(); // save previous state
+        mBuntalHomeRowsReady = false;
+        mBuntalResumeSignature = null;
         mCurrentSection = findSectionById(sectionId);
         mCurrentVideo = null; // fast scroll through the sections (fix empty selected item)
         updateCurrentSection();
@@ -723,22 +731,72 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         getView().showProgressBar(false);
     }
 
+    /** Local resume row; do not request a YouTube continuation for it. */
+    private boolean updateBuntalContinueWatching(BrowseSection section) {
+        if (getView() == null || section == null || section != mCurrentSection || !isHomeSection()) return false;
+        VideoGroup row = VideoGroup.from(section, 0);
+        row.setId(VideoGroup.BUNTAL_CONTINUE_WATCHING_ID);
+        row.setTitle(getContext().getString(R.string.buntal_continue_watching));
+        row.setAction(VideoGroup.ACTION_REPLACE);
+        AccountsData accounts = AccountsData.instance(getContext());
+        if (getGeneralData().getHistoryState() != GeneralData.HISTORY_DISABLED &&
+                (accounts.getAccountPassword() == null || accounts.isPasswordAccepted())) {
+            VideoStateService service = VideoStateService.instance(getContext());
+            List<State> states = new ArrayList<>(service.getStates());
+            java.util.HashSet<String> seen = new java.util.HashSet<>();
+            for (int i = states.size() - 1; i >= 0 && row.getSize() < 12; i--) {
+                State state = states.get(i);
+                if (state == null || state.video == null) continue;
+                Video original = state.video;
+                if (!original.hasVideo() || !seen.add(original.videoId) || original.isLive || original.isUpcoming ||
+                        original.isShorts || original.belongsToShorts() || original.sectionId == MediaGroup.TYPE_SHORTS ||
+                        original.isContentBlocked() || TextUtils.isEmpty(original.getTitle()) ||
+                        !BuntalResumePolicy.isEligible(state.positionMs, state.durationMs)) continue;
+                // Copy the item; never change the history object's group or queue.
+                Video video = original.copy();
+                video.category = original.category;
+                video.description = original.description;
+                video.author = original.author;
+                video.badge = original.badge;
+                video.searchQuery = original.searchQuery;
+                video.playlistId = null;
+                video.nextMediaItem = null;
+                video.setGroup(null);
+                video.percentWatched = state.positionMs * 100f / state.durationMs;
+                row.add(video); // also enforces the existing blocked-channel policy
+            }
+        }
+        StringBuilder signature = new StringBuilder();
+        for (Video video : row.getVideos()) signature.append(video.videoId).append(':').append(video.percentWatched).append(';');
+        String value = signature.toString();
+        if (!value.equals(mBuntalResumeSignature)) {
+            mBuntalResumeSignature = value;
+            getView().updateSection(row);
+        }
+        return !row.isEmpty();
+    }
+
     /** Home uses public Home first, then the existing Kids feed if Home has no usable rows. */
     private void updateHomeRows(BrowseSection section) {
         disposeActions();
         if (getView() == null) return;
         getView().showProgressBar(true);
+        mBuntalHomeRowsReady = false;
+        mBuntalResumeSignature = null;
         VideoGroup reset = VideoGroup.from(section);
         reset.setAction(VideoGroup.ACTION_REPLACE);
         getView().updateSection(reset);
-        AtomicInteger groupIndex = new AtomicInteger(-1);
+        // Position zero is reserved for the local Continue Watching row.
+        AtomicInteger groupIndex = new AtomicInteger(0);
         Observable<List<VideoGroup>> primary = homeRows(section, false, groupIndex);
         Observable<List<VideoGroup>> fallback = homeRows(section, true, groupIndex);
         final boolean[] displayed = {false};
         Disposable action = primary.switchIfEmpty(fallback).subscribe(rows -> {
-            if (getView() == null || (section.getId() == MediaGroup.TYPE_SHORTS && mCurrentSection != section)) return;
+            if (getView() == null || mCurrentSection != section) return;
             displayed[0] = true;
             getView().showProgressBar(false);
+            mBuntalHomeRowsReady = true;
+            updateBuntalContinueWatching(section);
             for (VideoGroup row : rows) {
                 getView().updateSection(row);
                 mBrowseProcessor.process(row);
@@ -781,8 +839,12 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     }
 
     private void showHomeRetry(BrowseSection section) {
-        if (getView() == null || (section.getId() == MediaGroup.TYPE_SHORTS && mCurrentSection != section)) return;
+        if (getView() == null || mCurrentSection != section) return;
         getView().showProgressBar(false);
+        if (updateBuntalContinueWatching(section)) {
+            mBuntalHomeRowsReady = true;
+            return; // keep the usable local row instead of replacing it with an error screen
+        }
         getView().showError(new ErrorFragmentData() {
             @Override public void onAction() {
                 if (mCurrentSection == section) refresh(false);
@@ -935,6 +997,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
             return;
         }
 
+        if (group.getId() == VideoGroup.BUNTAL_CONTINUE_WATCHING_ID) return;
         Log.d(TAG, "continueGroup: start continue group: " + group.getTitle());
 
         // Small amount of items == small load time. Loading bar are useless?

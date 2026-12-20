@@ -117,6 +117,11 @@ public class CustomOverridesRenderersFactory extends CustomRenderersFactoryBase 
     //    replaceVideoRenderer(out, videoRenderer);
     //}
 
+    @Override
+    protected AudioProcessor[] buildAudioProcessors() {
+        return new AudioProcessor[] { new com.liskovsoft.smartyoutubetv2.common.exoplayer.other.BuntalAudioLevelProcessor() };
+    }
+
     // 2.10, 2.11
     @Override
     protected void buildAudioRenderers(Context context, @ExtensionRendererMode int extensionRendererMode, MediaCodecSelector mediaCodecSelector,

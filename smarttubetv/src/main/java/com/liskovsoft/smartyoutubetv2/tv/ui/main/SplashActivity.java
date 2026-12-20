@@ -2,6 +2,7 @@ package com.liskovsoft.smartyoutubetv2.tv.ui.main;
 
 import android.content.Intent;
 import android.os.Bundle;
+import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.SplashPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.views.SplashView;
 import com.liskovsoft.smartyoutubetv2.common.misc.MotherActivity;
@@ -16,6 +17,10 @@ public class SplashActivity extends MotherActivity implements SplashView {
         MainApplication.logStartupStage("Splash onCreate");
         super.onCreate(savedInstanceState);
 
+        // The manifest starting window is already visible during cold startup.
+        // No timer: existing intent/auth flow may finish as soon as it is ready.
+        getWindow().setBackgroundDrawableResource(R.drawable.buntal_launch_background);
+        setContentView(R.layout.buntal_launch);
         mNewIntent = getIntent();
 
         mPresenter = SplashPresenter.instance(this);

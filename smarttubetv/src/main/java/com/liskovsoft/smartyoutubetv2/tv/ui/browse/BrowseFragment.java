@@ -409,6 +409,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
     private void updateFeatured(VideoGroup group) {
         if (mBuntalTabs == null || group == null || getSelectedHeaderId() != MediaGroup.TYPE_HOME ||
                 group.getSection() == null || group.getSection().getId() != MediaGroup.TYPE_HOME) return;
+        if (group.getId() == VideoGroup.BUNTAL_CONTINUE_WATCHING_ID) return;
         if (group.getAction() == VideoGroup.ACTION_REPLACE) clearFeatured();
         if (group.isEmpty() || group.getAction() == VideoGroup.ACTION_REMOVE ||
                 group.getAction() == VideoGroup.ACTION_REMOVE_AUTHOR || group.getAction() == VideoGroup.ACTION_SYNC) return;

@@ -20,6 +20,7 @@ public class VideoGroup {
      * Add at the end of the existing group
      */
     public static final int ACTION_APPEND = 0;
+    public static final int BUNTAL_CONTINUE_WATCHING_ID = 0x42554E54;
     /**
      * Clear whole fragment and then add this group
      */

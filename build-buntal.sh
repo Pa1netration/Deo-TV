@@ -28,6 +28,8 @@ cd "$WORK/source"
 for f in SharedModules/core_settings.gradle SharedModules/constants.gradle MediaServiceCore/core_settings.gradle; do [[ -f "$f" ]] || { echo "Missing $f"; exit 1; }; done
 # Android Gradle Plugin resolves required SDK components if licenses are accepted.
 bash safety-tests/run.sh
+bash safety-tests/run-shorts.sh
+bash safety-tests/run-rc.sh
 bash gradlew :smarttubetv:assembleStstableDebug --no-daemon --stacktrace
 shopt -s nullglob
 apks=(smarttubetv/build/outputs/apk/ststable/debug/*_universal.apk)

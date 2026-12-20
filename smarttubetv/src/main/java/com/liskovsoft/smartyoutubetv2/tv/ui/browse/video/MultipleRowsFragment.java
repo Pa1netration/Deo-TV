@@ -277,6 +277,11 @@ public abstract class MultipleRowsFragment extends RowsSupportFragment implement
     @Override
     public void update(VideoGroup group) {
         if (isComputingLayout(group)) {
+            if (group.getId() == VideoGroup.BUNTAL_CONTINUE_WATCHING_ID && getVerticalGridView() != null) {
+                getVerticalGridView().post(() -> {
+                    if (isAdded() && getView() != null && isCinematicHome() && !isComputingLayout(group)) update(group);
+                });
+            }
             return;
         }
 

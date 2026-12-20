@@ -403,7 +403,9 @@ public class VideoStateController extends BasePlayerController {
             isShort = false;
         }
 
-        if (isShort || isVideoEnded || isLive) {
+        boolean resumeRow = item.getGroup() != null && item.getGroup().getId() ==
+                com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup.BUNTAL_CONTINUE_WATCHING_ID;
+        if ((isShort && !resumeRow) || isVideoEnded || isLive) {
             resetPosition(item);
         }
     }
@@ -519,7 +521,9 @@ public class VideoStateController extends BasePlayerController {
     private void savePosition() {
         Video video = getVideo();
 
-        if (video == null || getPlayer() == null || !getPlayer().containsMedia()) {
+        if (video == null || getPlayer() == null || !getPlayer().containsMedia() || mIncognito ||
+                getGeneralData().getHistoryState() == GeneralData.HISTORY_DISABLED ||
+                (video.isRemote && getRemoteControlData().isRemoteHistoryDisabled())) {
             return;
         }
 
@@ -555,7 +559,9 @@ public class VideoStateController extends BasePlayerController {
 
         State state = getStateService().getByVideoId(item.videoId);
 
-        boolean stateIsOutdated = isStateOutdated(state, item);
+        boolean resumeRow = item.getGroup() != null && item.getGroup().getId() ==
+                com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup.BUNTAL_CONTINUE_WATCHING_ID;
+        boolean stateIsOutdated = !(resumeRow && state != null) && isStateOutdated(state, item);
         if (stateIsOutdated) { // check that the user logged in
             // Web state is buggy on short videos (e.g. video clips)
             boolean isLongVideo = getPlayer().getDurationMs() > MUSIC_VIDEO_MAX_DURATION_MS;

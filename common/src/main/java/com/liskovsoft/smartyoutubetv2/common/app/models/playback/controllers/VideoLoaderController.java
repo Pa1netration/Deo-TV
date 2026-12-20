@@ -244,32 +244,56 @@ public class VideoLoaderController extends BasePlayerController {
 
     /** Remote navigation in Shorts. Keep existing metadata/format safety checks on every jump. */
     public void skipBuntalShort(boolean forward) {
+        moveBuntalShort(forward, false);
+    }
+
+    private boolean canAutoNextShort(Video video) {
+        return video != null && !video.finishOnEnded && !video.isLive &&
+                (video.belongsToShorts() || video.belongsToShortsGroup()) &&
+                getPlayer() != null && !isEmbedPlayer() && !getPlayer().isInPIPMode() &&
+                !getPlayer().isEngineBlocked() && getViewManager().isPlayerInForeground() &&
+                !getGeneralData().isChildModeEnabled();
+    }
+
+    private boolean moveBuntalShort(boolean forward, boolean automatic) {
         Video current = getVideo();
         if (getPlayer() == null || current == null || getGeneralData().isChildModeEnabled() ||
-                !(current.belongsToShorts() || current.belongsToShortsGroup())) return;
+                !(current.belongsToShorts() || current.belongsToShortsGroup())) return false;
         if (!forward) { mShortContinuationVideo = null; mShortContinuationRequest++; }
         VideoGroup group = current.getGroup();
-        if (group == null || group.isEmpty()) return;
+        if (group == null || group.isEmpty()) return false;
         Video target = findAdjacentShort(group, current, forward);
         if (target != null) {
             mShortContinuationVideo = null;
             openVideoInt(target);
-            return;
+            return true;
         }
-        if (!forward || group.getNextPageKey() == null || mSuggestionsController == null) return;
+        if (!forward || group.getNextPageKey() == null || mSuggestionsController == null) return false;
         long now = android.os.SystemClock.elapsedRealtime();
-        if (mShortContinuationVideo == current && now - mShortContinuationTime < 5000) return;
+        if (mShortContinuationVideo == current && now - mShortContinuationTime < 5000) return true;
         mShortContinuationVideo = current;
         mShortContinuationTime = now;
         final long request = ++mShortContinuationRequest;
         mSuggestionsController.continueBuntalShorts(group, () -> {
             if (mShortContinuationVideo != current || request != mShortContinuationRequest) return;
             mShortContinuationVideo = null;
-            if (getPlayer() == null || getVideo() != current || getPlayer().isOverlayShown() ||
+            if (getPlayer() == null || getVideo() != current || (!automatic && getPlayer().isOverlayShown()) ||
                     getAppDialogPresenter().isDialogShown() || getGeneralData().isChildModeEnabled()) return;
+            if (automatic && (!canAutoNextShort(current) || !getPlayer().getPlayWhenReady() ||
+                    getPlayer().getPositionMs() + 1000 < getPlayer().getDurationMs())) return;
             Video next = findAdjacentShort(group, current, true);
             if (next != null) openVideoInt(next);
+            else if (automatic) stopPlayback();
         });
+        if (automatic) Utils.postDelayed(() -> {
+            if (mShortContinuationVideo != current || request != mShortContinuationRequest) return;
+            mShortContinuationVideo = null;
+            mShortContinuationRequest++;
+            if (canAutoNextShort(current) && getVideo() == current && getPlayer().getPlayWhenReady() &&
+                    getPlayer().getPositionMs() + 1000 >= getPlayer().getDurationMs() &&
+                    !getAppDialogPresenter().isDialogShown()) stopPlayback();
+        }, 8000);
+        return true;
     }
 
     private static Video findAdjacentShort(VideoGroup group, Video current, boolean forward) {
@@ -278,7 +302,7 @@ public class VideoLoaderController extends BasePlayerController {
         int step = forward ? 1 : -1;
         for (int i = index + step; i >= 0 && i < group.getSize(); i += step) {
             Video candidate = group.get(i);
-            if (candidate != null && !candidate.equals(current) && candidate.hasVideo() && !candidate.isUpcoming &&
+            if (candidate != null && !candidate.equals(current) && candidate.hasVideo() && !candidate.isUpcoming && !candidate.isLive &&
                     (candidate.isShorts || candidate.belongsToShorts()) && !candidate.isContentBlocked()) return candidate;
         }
         return null;
@@ -322,7 +346,8 @@ public class VideoLoaderController extends BasePlayerController {
 
         // Stop the playback if the user is browsing options or reading comments
         int playbackMode = getPlaybackMode();
-        if (getAppDialogPresenter().isDialogShown() && !getAppDialogPresenter().isOverlay() && playbackMode != PlayerConstants.PLAYBACK_MODE_ONE) {
+        if (getAppDialogPresenter().isDialogShown() && !getAppDialogPresenter().isOverlay() &&
+                (canAutoNextShort(getVideo()) || playbackMode != PlayerConstants.PLAYBACK_MODE_ONE)) {
             getAppDialogPresenter().setOnFinish(mOnApplyPlaybackMode);
         } else {
             applyPlaybackMode(playbackMode);
@@ -596,6 +621,12 @@ public class VideoLoaderController extends BasePlayerController {
             return;
         }
 
+        if (canAutoNextShort(video)) {
+            // Auto-next takes precedence over the legacy repeat-one Shorts default.
+            // Never fall through to unrelated suggestions when no eligible Short remains.
+            if (getPlayer().getPlayWhenReady() && !moveBuntalShort(true, true)) stopPlayback();
+            return;
+        }
         if (isEmbedPlayer()) {
             playbackMode = PlayerConstants.PLAYBACK_MODE_CLOSE;
         }

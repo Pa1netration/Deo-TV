@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Buntal.LaunchTheme" parent="App.Theme.Leanback.Browse">
+        <item name="android:windowBackground">@drawable/buntal_launch_background</item>
+        <item name="android:windowDisablePreview">false</item>
+    </style>
+    <string name="buntal_launch_loading">Loading…</string>
+</resources>
