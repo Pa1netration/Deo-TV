@@ -47,6 +47,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.views.BrowseView;
 import com.liskovsoft.smartyoutubetv2.common.misc.CrashRestorer;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 import com.liskovsoft.smartyoutubetv2.tv.R;
+import com.liskovsoft.smartyoutubetv2.tv.ui.main.MainApplication;
 import com.liskovsoft.smartyoutubetv2.tv.presenter.IconHeaderItemPresenter;
 import com.liskovsoft.smartyoutubetv2.tv.ui.browse.dialog.ErrorDialogFragment;
 import com.liskovsoft.smartyoutubetv2.tv.ui.browse.video.MultipleRowsFragment;
@@ -83,6 +84,8 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
     private TextView mHeroTitle, mHeroAuthor, mHeroWatch, mHeroOptions;
     private Video mFeaturedVideo;
     private final Map<Integer, TextView> mTabViews = new HashMap<>();
+    private final Runnable mRebuildTabsTask = this::rebuildBuntalTabs;
+    private boolean mReportedHomeContent;
 
     @Override
     protected boolean usesExternalPageNavigation() {
@@ -137,7 +140,9 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         screen.setBackgroundColor(Color.rgb(19, 19, 19));
         screen.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
         screen.addView(createBuntalHeader(), new LinearLayout.LayoutParams(-1, dp(68)));
-        createFeaturedPanel(); // Attached as the first scrollable Home row when data arrives.
+        // Build Featured only when an eligible video arrives, not during first layout.
+        mReportedHomeContent = false;
+        scheduleBuntalTabs();
         screen.addView(root, new LinearLayout.LayoutParams(-1, 0, 1f));
         return screen;
     }
@@ -318,6 +323,13 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         return mBuntalHero;
     }
 
+    private void scheduleBuntalTabs() {
+        if (mHandler == null || mBuntalTabs == null) return;
+        // Section refresh performs multiple add/remove calls in the same main-thread turn.
+        mHandler.removeCallbacks(mRebuildTabsTask);
+        mHandler.post(mRebuildTabsTask);
+    }
+
     private void rebuildBuntalTabs() {
         if (mBuntalTabs == null || mBuntalSettings == null) return;
         mBuntalTabs.removeAllViews(); mBuntalSettings.removeAllViews(); mTabViews.clear();
@@ -347,7 +359,10 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
             }
             tab.setTypeface(null, android.graphics.Typeface.BOLD);
             tab.setId(View.generateViewId());
-            tab.setOnClickListener(v -> selectSection(indexOf(id), false));
+            tab.setOnClickListener(v -> {
+                mBrowsePresenter.requestBuntalShortsAutoplay(id == MediaGroup.TYPE_SHORTS);
+                selectSection(indexOf(id), false);
+            });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(compact && settings ? dp(40) : -2, dp(44));
             lp.setMargins(dp(compact ? 4 : 8), 0, dp(compact ? 4 : 8), 0);
             (settings ? mBuntalSettings : mBuntalTabs).addView(tab, lp);
@@ -362,6 +377,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
     }
 
     private void clearFeatured() {
+        boolean hadImage = mFeaturedVideo != null;
         mFeaturedVideo = null;
         mFeaturedItems.clear(); mFeaturedIndex = 0;
         if (mHeroDots != null) mHeroDots.removeAllViews();
@@ -369,7 +385,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         if (mSectionFragmentFactory != null && mSectionFragmentFactory.getCurrentFragment() instanceof MultipleRowsFragment) {
             ((MultipleRowsFragment) mSectionFragmentFactory.getCurrentFragment()).clearFeaturedPanel();
         }
-        if (mHeroImage != null) Glide.with(mHeroImage.getContext().getApplicationContext()).clear(mHeroImage);
+        if (hadImage && mHeroImage != null) Glide.with(mHeroImage.getContext().getApplicationContext()).clear(mHeroImage);
     }
 
     private void showFeatured(int index) {
@@ -391,7 +407,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
     }
 
     private void updateFeatured(VideoGroup group) {
-        if (mBuntalHero == null || group == null || getSelectedHeaderId() != MediaGroup.TYPE_HOME ||
+        if (mBuntalTabs == null || group == null || getSelectedHeaderId() != MediaGroup.TYPE_HOME ||
                 group.getSection() == null || group.getSection().getId() != MediaGroup.TYPE_HOME) return;
         if (group.getAction() == VideoGroup.ACTION_REPLACE) clearFeatured();
         if (group.isEmpty() || group.getAction() == VideoGroup.ACTION_REMOVE ||
@@ -402,6 +418,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
             boolean exists = false;
             for (Video item : mFeaturedItems) if (TextUtils.equals(item.videoId, video.videoId)) { exists = true; break; }
             if (exists) continue;
+            if (mBuntalHero == null) createFeaturedPanel();
             final int index = mFeaturedItems.size();
             mFeaturedItems.add(video);
             TextView dot = remoteButton("●");
@@ -613,7 +630,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
 
         mSections.put(section.getId(), section);
         createHeader(index, section);
-        rebuildBuntalTabs();
+        scheduleBuntalTabs();
     }
 
     @Override
@@ -624,7 +641,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
 
         mSections.remove(section.getId());
         removeHeader(section);
-        rebuildBuntalTabs();
+        scheduleBuntalTabs();
     }
 
     @Override
@@ -632,7 +649,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         mSections.clear();
         mSectionRowAdapter.clear();
         clearFeatured();
-        rebuildBuntalTabs();
+        scheduleBuntalTabs();
     }
 
     @Override
@@ -641,6 +658,14 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
 
         mSectionFragmentFactory.updateCurrentFragment(group);
         updateFeatured(group);
+        if (!mReportedHomeContent && group != null && !group.isEmpty() &&
+                group.getSection() != null && group.getSection().getId() == MediaGroup.TYPE_HOME &&
+                getSelectedHeaderId() == MediaGroup.TYPE_HOME &&
+                group.getAction() != VideoGroup.ACTION_REMOVE && group.getAction() != VideoGroup.ACTION_REMOVE_AUTHOR &&
+                group.getAction() != VideoGroup.ACTION_SYNC) {
+            mReportedHomeContent = true;
+            MainApplication.logStartupStage("Home content delivered to adapter");
+        }
 
         fixInvisibleSearchOrb();
     }
@@ -775,9 +800,11 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
 
     @Override
     public void onDestroyView() {
+        if (mHandler != null) mHandler.removeCallbacks(mRebuildTabsTask);
         clearFeatured();
         mTabViews.clear();
         mBuntalTabs = null; mBuntalSettings = null; mBuntalHero = null; mHeroImage = null; mHeroDots = null;
+        mHeroTitle = null; mHeroAuthor = null; mHeroWatch = null; mHeroOptions = null;
         mSectionFragmentFactory.cleanup();
 
         super.onDestroyView();

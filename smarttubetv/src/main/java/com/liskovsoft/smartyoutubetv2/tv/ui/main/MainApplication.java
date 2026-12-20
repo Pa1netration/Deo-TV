@@ -3,6 +3,7 @@ package com.liskovsoft.smartyoutubetv2.tv.ui.main;
 import com.liskovsoft.youtubeapi.service.YouTubeServiceManager;
 
 import android.os.Build.VERSION;
+import android.os.SystemClock;
 
 import androidx.annotation.NonNull;
 import androidx.multidex.MultiDexApplication;
@@ -57,8 +58,19 @@ public class MainApplication extends MultiDexApplication implements Configuratio
         //System.setProperty("java.net.preferIPv4Stack" , "true");
     }
 
+    private static long sStartupUptimeMs;
+
+    /** Diagnostic only: elapsed time since Application.onCreate, not launcher click time. */
+    public static void logStartupStage(String stage) {
+        if (sStartupUptimeMs != 0) {
+            android.util.Log.i("BuntalStartup", stage + ": " +
+                    (SystemClock.uptimeMillis() - sStartupUptimeMs) + " ms since application start");
+        }
+    }
+
     @Override
     public void onCreate() {
+        sStartupUptimeMs = SystemClock.uptimeMillis();
         super.onCreate();
 
         // ByeByeDPI fix
@@ -91,6 +103,7 @@ public class MainApplication extends MultiDexApplication implements Configuratio
         YouTubeServiceManager.instance().allowRestrictedVideos(false);
         // A live stream with only a SABR URL is asked its head over it, before the player exists (e.g. a prefetch)
         ExoMediaSourceFactory.installSabrLiveHead();
+        logStartupStage("Application ready");
     }
 
     /**

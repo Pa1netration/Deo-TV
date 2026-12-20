@@ -13,6 +13,7 @@ public class SplashActivity extends MotherActivity implements SplashView {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        MainApplication.logStartupStage("Splash onCreate");
         super.onCreate(savedInstanceState);
 
         mNewIntent = getIntent();
@@ -20,6 +21,7 @@ public class SplashActivity extends MotherActivity implements SplashView {
         mPresenter = SplashPresenter.instance(this);
         mPresenter.setView(this);
         mPresenter.onViewInitialized();
+        MainApplication.logStartupStage("Splash presenter returned");
 
         //finish();
     }

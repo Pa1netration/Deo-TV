@@ -38,6 +38,8 @@ import java.util.List;
 
 public class SplashPresenter extends BasePresenter<SplashView> {
     private static final String TAG = SplashPresenter.class.getSimpleName();
+    // Avoid competing with the first Home request and the initial UI inflation.
+    private static final long CACHE_WARMUP_DELAY_MS = 5_000;
     private static final long APP_INIT_DELAY_MS = 10_000;
     private static final long UPDATES_CHECK_DELAY_MS = 20_000;
     @SuppressLint("StaticFieldLeak")
@@ -103,7 +105,7 @@ public class SplashPresenter extends BasePresenter<SplashView> {
         if (!mRunPerInstance) {
             mRunPerInstance = true;
             initIntentChain();
-            Utils.post(mWarmUpCacheTask);
+            Utils.postDelayed(mWarmUpCacheTask, CACHE_WARMUP_DELAY_MS);
             Utils.postDelayed(mRunAppInitTasks, APP_INIT_DELAY_MS);
         }
     }
@@ -126,7 +128,10 @@ public class SplashPresenter extends BasePresenter<SplashView> {
     }
 
     private void showAccountSelectionIfNeeded() {
-        AccountSelectionPresenter.instance(getContext()).show();
+        // The presenter itself checks this flag; skip constructing it on normal launches.
+        if (AccountsData.instance(getContext()).isSelectAccountOnBootEnabled()) {
+            AccountSelectionPresenter.instance(getContext()).show();
+        }
     }
 
     private void checkAccountPassword() {
@@ -151,7 +156,8 @@ public class SplashPresenter extends BasePresenter<SplashView> {
     }
 
     private void initStreamReminderService() {
-        if (getContext() != null) {
+        // A reminder created later starts the service from toggleReminder() as before.
+        if (getContext() != null && !GeneralData.instance(getContext()).getPendingStreams().isEmpty()) {
             StreamReminderService.instance(getContext()).startStop();
         }
     }

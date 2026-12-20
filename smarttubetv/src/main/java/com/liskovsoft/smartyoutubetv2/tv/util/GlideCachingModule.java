@@ -13,7 +13,8 @@ import com.bumptech.glide.module.AppGlideModule;
  */
 @GlideModule
 public class GlideCachingModule extends AppGlideModule {
-    private final static long CACHE_SIZE = 10 * 1024 * 1024; // 10 MB
+    // Bounded disk cache; not a RAM cache. Reuse more thumbnails on subsequent visits.
+    private final static long CACHE_SIZE = 24L * 1024 * 1024; // 24 MiB
 
     @Override
     public void applyOptions(Context context, GlideBuilder builder) {
