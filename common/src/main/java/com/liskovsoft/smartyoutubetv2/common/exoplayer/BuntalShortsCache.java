@@ -13,6 +13,7 @@ import com.google.android.exoplayer2.upstream.DataSpec;
 import com.google.android.exoplayer2.upstream.FileDataSourceFactory;
 import com.google.android.exoplayer2.upstream.cache.CacheDataSource;
 import com.google.android.exoplayer2.upstream.cache.CacheDataSourceFactory;
+import com.google.android.exoplayer2.upstream.cache.CacheKeyFactory;
 import com.google.android.exoplayer2.upstream.cache.CacheDataSinkFactory;
 import com.google.android.exoplayer2.upstream.cache.LeastRecentlyUsedCacheEvictor;
 import com.google.android.exoplayer2.upstream.cache.SimpleCache;
@@ -34,6 +35,20 @@ public final class BuntalShortsCache {
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor();
     private static volatile SimpleCache sCache;
     private static volatile MediaItemFormatInfo sWarmFormat;
+
+    // SmartTube's ExoPlayer fork adds maxDownloadParallelSegments().
+    // Both the writer and reader must use the same exact-URL key policy.
+    private static final CacheKeyFactory EXACT_URL_CACHE_KEYS = new CacheKeyFactory() {
+        @Override
+        public String buildCacheKey(DataSpec spec) {
+            return spec.uri.toString();
+        }
+
+        @Override
+        public int maxDownloadParallelSegments() {
+            return 1;
+        }
+    };
 
     private BuntalShortsCache() {}
 
@@ -71,7 +86,7 @@ public final class BuntalShortsCache {
                 DataSource.Factory upstream = new ExoMediaSourceFactory(app).buildBuntalPrefetchDataSource();
                 DataSource.Factory writer = new CacheDataSourceFactory(sCache, upstream, new FileDataSourceFactory(),
                         new CacheDataSinkFactory(sCache, 1024 * 1024), CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR,
-                        null, spec -> spec.uri.toString());
+                        null, EXACT_URL_CACHE_KEYS);
                 // The original format object is reused only after safety verification, so URLs match exactly.
                 sWarmFormat = format;
                 long deadline = SystemClock.elapsedRealtime() + DEADLINE_MS;
@@ -104,6 +119,6 @@ public final class BuntalShortsCache {
         SimpleCache cache = sCache;
         if (cache == null || sWarmFormat != format) return upstream;
         return new CacheDataSourceFactory(cache, upstream, new FileDataSourceFactory(), null,
-                CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR, null, spec -> spec.uri.toString());
+                CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR, null, EXACT_URL_CACHE_KEYS);
     }
 }
