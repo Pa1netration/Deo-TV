@@ -124,6 +124,10 @@ public class ExoMediaSourceFactory {
      *                          DataSource factory.
      * @return A new DataSource factory.
      */
+    DataSource.Factory buildBuntalPrefetchDataSource() {
+        return buildDataSourceFactory(false, 3000);
+    }
+
     private DataSource.Factory buildDataSourceFactory(boolean useBandwidthMeter) {
         return buildDataSourceFactory(useBandwidthMeter, (int) OkHttpManager.getReadTimeoutMs());
     }
@@ -212,9 +216,10 @@ public class ExoMediaSourceFactory {
     }
 
     private MediaSource buildDashMediaSource(MediaItemFormatInfo formatInfo) {
-        // Are you using FrameworkSampleSource or ExtractorSampleSource when you build your player?
+        // Only the verified, prefetched DASH format receives the read-only cache.
         DashMediaSource dashSource = new DashMediaSource.Factory(
-                getDashChunkSourceFactory(),
+                new DefaultDashChunkSource.Factory(BuntalShortsCache.playbackFactory(formatInfo,
+                        getMediaDataSourceFactory()), MAX_SEGMENTS_PER_LOAD),
                 null
         )
                 .setLoadErrorHandlingPolicy(new DashDefaultLoadErrorHandlingPolicy())

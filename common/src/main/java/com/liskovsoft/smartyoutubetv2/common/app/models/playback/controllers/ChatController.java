@@ -6,6 +6,7 @@ import com.liskovsoft.mediaserviceinterfaces.data.MediaItemMetadata;
 import com.liskovsoft.sharedutils.mylogger.Log;
 import com.liskovsoft.sharedutils.rx.RxHelper;
 import com.liskovsoft.smartyoutubetv2.common.R;
+import com.liskovsoft.smartyoutubetv2.common.safety.ContentSafetyPolicy;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.BasePlayerController;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.manager.PlayerUI;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.ChatReceiver;
@@ -64,7 +65,6 @@ public class ChatController extends BasePlayerController {
         mChatAction = mChatService.openLiveChatObserve(mLiveChatKey)
                 .subscribe(
                         chatItem -> {
-                            Log.d(TAG, chatItem.getMessage());
                             if (checkItem(chatItem)) {
                                 chatReceiver.addChatItem(chatItem);
                             }
@@ -142,7 +142,8 @@ public class ChatController extends BasePlayerController {
     }
 
     private boolean checkItem(ChatItem chatItem) {
-        if (chatItem == null || chatItem.getAuthorName() == null) {
+        if (chatItem == null || chatItem.getAuthorName() == null ||
+                !ContentSafetyPolicy.canDisplayMessage(chatItem.getMessage(), chatItem.getAuthorName())) {
             return false;
         }
 

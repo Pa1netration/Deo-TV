@@ -77,6 +77,41 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     private long mLastUpdateTimeMs = -1;
     private int mBootSectionIndex;
     private int mBootstrapSectionId = -1;
+    private boolean mBuntalShortsAutoplay;
+    private boolean mBuntalBrowseResumed;
+    private Video mBuntalFirstShort;
+    private final Runnable mOpenBuntalFirstShort = () -> {
+        Video item = mBuntalFirstShort;
+        mBuntalFirstShort = null;
+        if (mBuntalBrowseResumed && getView() != null && mCurrentSection != null &&
+                mCurrentSection.getId() == MediaGroup.TYPE_SHORTS && item != null &&
+                !getGeneralData().isChildModeEnabled() && !item.isContentBlocked()) {
+            VideoActionPresenter.instance(getContext()).apply(item);
+        }
+    };
+
+    /** Only a deliberate tab click arms autoplay; returning from playback never does. */
+    public void requestBuntalShortsAutoplay(boolean requested) {
+        Utils.removeCallbacks(mOpenBuntalFirstShort);
+        mBuntalFirstShort = null;
+        mBuntalShortsAutoplay = requested && mBuntalBrowseResumed && !getGeneralData().isChildModeEnabled();
+    }
+
+    private boolean maybeOpenBuntalShort(VideoGroup group) {
+        if (!mBuntalShortsAutoplay || !mBuntalBrowseResumed || mCurrentSection == null ||
+                mCurrentSection.getId() != MediaGroup.TYPE_SHORTS || getGeneralData().isChildModeEnabled()) return false;
+        for (int i = 0; i < group.getSize(); i++) {
+            Video item = group.get(i);
+            if (item != null && item.hasVideo() && !item.isUpcoming && !item.isLive &&
+                    (item.isShorts || item.belongsToShorts()) && !item.isContentBlocked()) {
+                mBuntalShortsAutoplay = false;
+                mBuntalFirstShort = item;
+                Utils.post(mOpenBuntalFirstShort);
+                return true;
+            }
+        }
+        return false;
+    }
 
     private BrowsePresenter(Context context) {
         super(context);
@@ -131,6 +166,8 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     @Override
     public void onViewPaused() {
         super.onViewPaused();
+        mBuntalBrowseResumed = false;
+        requestBuntalShortsAutoplay(false);
 
         saveSelectedItems();
     }
@@ -138,6 +175,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     @Override
     public void onViewResumed() {
         super.onViewResumed();
+        mBuntalBrowseResumed = true;
 
         refreshIfNeeded();
     }
@@ -395,6 +433,8 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     @Override
     public void onViewDestroyed() {
         super.onViewDestroyed();
+        mBuntalBrowseResumed = false;
+        requestBuntalShortsAutoplay(false);
         disposeActions();
         saveSelectedItems();
     }
@@ -418,6 +458,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
     @Override
     public void onVideoItemClicked(Video item) {
+        requestBuntalShortsAutoplay(false);
         if (getContext() == null) {
             return;
         }
@@ -479,6 +520,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
     @Override
     public void onSectionFocused(int sectionId) {
+        if (sectionId != MediaGroup.TYPE_SHORTS) requestBuntalShortsAutoplay(false);
         saveSelectedItems(); // save previous state
         mCurrentSection = findSectionById(sectionId);
         mCurrentVideo = null; // fast scroll through the sections (fix empty selected item)
@@ -694,7 +736,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         Observable<List<VideoGroup>> fallback = homeRows(section, true, groupIndex);
         final boolean[] displayed = {false};
         Disposable action = primary.switchIfEmpty(fallback).subscribe(rows -> {
-            if (getView() == null || mCurrentSection != section) return;
+            if (getView() == null || (section.getId() == MediaGroup.TYPE_SHORTS && mCurrentSection != section)) return;
             displayed[0] = true;
             getView().showProgressBar(false);
             for (VideoGroup row : rows) {
@@ -739,7 +781,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     }
 
     private void showHomeRetry(BrowseSection section) {
-        if (getView() == null || mCurrentSection != section) return;
+        if (getView() == null || (section.getId() == MediaGroup.TYPE_SHORTS && mCurrentSection != section)) return;
         getView().showProgressBar(false);
         getView().showError(new ErrorFragmentData() {
             @Override public void onAction() {
@@ -853,19 +895,16 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         Disposable updateAction = group
                 .subscribe(
                         mediaGroup -> {
+                            if (getView() == null || (section.getId() == MediaGroup.TYPE_SHORTS && mCurrentSection != section)) return;
                             getView().showProgressBar(false);
-
-                            if (getView() == null) {
-                                Log.e(TAG, "Browse view has been unloaded from the memory. Low RAM?");
-                                getViewManager().startView(BrowseView.class);
-                                return;
-                            }
 
                             VideoGroup videoGroup = VideoGroup.from(baseGroup, mediaGroup);
                             appendLocalHistory(videoGroup);
                             getView().updateSection(videoGroup);
                             mBrowseProcessor.process(videoGroup);
 
+                            if (section.getId() == MediaGroup.TYPE_SHORTS && maybeOpenBuntalShort(videoGroup)) return;
+                            if (section.getId() == MediaGroup.TYPE_SHORTS) requestBuntalShortsAutoplay(false);
                             continueGroupIfNeeded(videoGroup);
                         },
                         error -> {
@@ -918,6 +957,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         Disposable continueAction = continuation
                 .subscribe(
                         continueGroup -> {
+                            if (getView() == null) return;
                             getView().showProgressBar(false);
 
                             VideoGroup videoGroup = VideoGroup.from(group, continueGroup);

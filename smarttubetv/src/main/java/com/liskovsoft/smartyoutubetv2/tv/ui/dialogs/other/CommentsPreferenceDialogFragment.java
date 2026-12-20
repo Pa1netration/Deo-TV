@@ -16,6 +16,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.CommentsRece
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.CommentsReceiver.Backup;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.CommentsReceiver.Callback;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerTweaksData;
+import com.liskovsoft.smartyoutubetv2.common.safety.ContentSafetyPolicy;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.preference.LeanbackPreferenceDialogFragment;
 import com.liskovsoft.smartyoutubetv2.tv.ui.widgets.chat.ChatItemMessage;
@@ -109,7 +110,14 @@ public class CommentsPreferenceDialogFragment extends LeanbackPreferenceDialogFr
                     return;
                 }
 
+                boolean filtered = false;
+                boolean visible = false;
                 for (CommentItem commentItem : commentGroup.getComments()) {
+                    if (!canDisplay(commentItem)) {
+                        filtered = true;
+                        continue;
+                    }
+                    visible = true;
                     if (ChatItemMessage.shouldSplit(commentItem)) {
                         List<ChatItemMessage> split = ChatItemMessage.fromSplit(view.getContext(), commentItem);
                         for (ChatItemMessage splitItem : split) {
@@ -129,7 +137,7 @@ public class CommentsPreferenceDialogFragment extends LeanbackPreferenceDialogFr
 
                 // Fix small replies list that can be continued (Show more replies link).
                 // On the such list 'onLoadMore' isn't called.
-                if (adapter.getItemCount() <= 10 && mCurrentGroup.getNextCommentsKey() != null) {
+                if ((!filtered || visible) && adapter.getItemCount() <= 10 && mCurrentGroup.getNextCommentsKey() != null) {
                     mCommentsReceiver.onLoadMore(mCurrentGroup);
                 }
             }
@@ -149,7 +157,9 @@ public class CommentsPreferenceDialogFragment extends LeanbackPreferenceDialogFr
 
             @Override
             public void onSync(CommentItem commentItem) {
-                syncMessage(adapter, ChatItemMessage.from(view.getContext(), commentItem));
+                if (canDisplay(commentItem)) {
+                    syncMessage(adapter, ChatItemMessage.from(view.getContext(), commentItem));
+                }
             }
         });
 
@@ -172,6 +182,10 @@ public class CommentsPreferenceDialogFragment extends LeanbackPreferenceDialogFr
         }
 
         return view;
+    }
+
+    private static boolean canDisplay(CommentItem item) {
+        return item != null && ContentSafetyPolicy.canDisplayMessage(item.getMessage(), item.getAuthorName());
     }
 
     private void appendMessage(MessagesListAdapter<ChatItemMessage> adapter, ChatItemMessage message) {

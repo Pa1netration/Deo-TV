@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="buntal_shorts_brand">BUNTAL TV · SHORTS</string>
+    <string name="buntal_shorts_title">Shorts</string>
+    <string name="buntal_shorts_remote">Alat kawalan jauh</string>
+    <string name="buntal_shorts_previous">Short sebelumnya</string>
+    <string name="buntal_shorts_next">Short seterusnya</string>
+    <string name="buntal_shorts_controls">Kawalan pemain</string>
+    <string name="buntal_shorts_back">Kembali</string>
+</resources>

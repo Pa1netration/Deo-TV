@@ -38,6 +38,7 @@ import com.github.vkay94.dtpv.youtube.YouTubeOverlay.PerformListener;
 import com.google.android.exoplayer2.ControlDispatcher;
 import com.google.android.exoplayer2.DefaultControlDispatcher;
 import com.google.android.exoplayer2.DefaultRenderersFactory;
+import com.google.android.exoplayer2.Format;
 import com.google.android.exoplayer2.Player;
 import com.google.android.exoplayer2.SimpleExoPlayer;
 import com.google.android.exoplayer2.ext.leanback.LeanbackPlayerAdapter;
@@ -63,6 +64,7 @@ import com.liskovsoft.smartyoutubetv2.common.exoplayer.selector.FormatItem;
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.versions.renderer.CustomOverridesRenderersFactory;
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.versions.selector.RestoreTrackSelector;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
+import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerTweaksData;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
@@ -80,6 +82,7 @@ import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.playerglue.tweaks.Playb
 import com.liskovsoft.smartyoutubetv2.tv.ui.playback.mod.SeekModePlaybackFragment;
 import com.liskovsoft.smartyoutubetv2.tv.ui.playback.mod.surface.SurfacePlaybackFragmentGlueHost;
 import com.liskovsoft.smartyoutubetv2.tv.ui.playback.other.BackboneQueueNavigator;
+import com.liskovsoft.smartyoutubetv2.tv.ui.playback.other.BuntalShortsHud;
 import com.liskovsoft.smartyoutubetv2.tv.ui.playback.other.VideoPlayerGlue;
 import com.liskovsoft.smartyoutubetv2.tv.ui.playback.other.VideoPlayerGlue.OnActionClickedListener;
 import com.liskovsoft.smartyoutubetv2.tv.ui.playback.previewtimebar.StoryboardSeekDataProvider;
@@ -125,6 +128,9 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
     private Boolean mIsControlsShownPreviously;
     private Video mPendingFocus;
     private String mSelectedVideoId;
+    private BuntalShortsHud mBuntalShortsHud;
+    private boolean mBuntalShortsResumed;
+    private final Runnable mBuntalShortsTick = this::updateBuntalShortsHud;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -172,7 +178,65 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         // ProgressBar.setRootView already called at this moment.
         ProgressBarManager.setup(getProgressBarManager(), (ViewGroup) root);
 
+        mBuntalShortsHud = new BuntalShortsHud(root.getContext());
+        ViewGroup parent = (ViewGroup) root;
+        View controls = root.findViewById(R.id.playback_controls_dock);
+        int index = parent.indexOfChild(controls);
+        parent.addView(mBuntalShortsHud, index >= 0 ? index : parent.getChildCount(),
+                new android.widget.FrameLayout.LayoutParams(-1, -1));
         return root;
+    }
+
+    @Override
+    public void onDestroyView() {
+        stopBuntalShortsHud();
+        mBuntalShortsHud = null;
+        super.onDestroyView();
+    }
+
+    private boolean isBuntalShorts(Video video) {
+        return video != null && (video.belongsToShorts() || video.belongsToShortsGroup());
+    }
+
+    private void stopBuntalShortsHud() {
+        if (mBuntalShortsHud != null) {
+            mBuntalShortsHud.removeCallbacks(mBuntalShortsTick);
+            mBuntalShortsHud.setVisibility(View.GONE);
+        }
+    }
+
+    private void scheduleBuntalShortsHud() {
+        stopBuntalShortsHud();
+        if (mBuntalShortsHud != null && mBuntalShortsResumed && !isInPIPMode() &&
+                !isOverlayShown() && isBuntalShorts(getVideo())) {
+            mBuntalShortsHud.postDelayed(mBuntalShortsTick, 500);
+        }
+    }
+
+    private void updateBuntalShortsHud() {
+        BuntalShortsHud hud = mBuntalShortsHud;
+        Video video = getVideo();
+        if (hud == null || !mBuntalShortsResumed || isInPIPMode() || isOverlayShown() ||
+                !isBuntalShorts(video)) {
+            stopBuntalShortsHud();
+            return;
+        }
+        View root = getView();
+        View surface = root != null ? root.findViewById(R.id.surface_root) : null;
+        Format format = mPlayer != null ? mPlayer.getVideoFormat() : null;
+        boolean ready = mPlayer != null && (mPlayer.getPlaybackState() == Player.STATE_READY ||
+                mPlayer.getPlaybackState() == Player.STATE_ENDED);
+        // Never force a resize or draw controls over video. Only use the measured side gutters.
+        if (root != null && root.hasWindowFocus() && ready && format != null &&
+                format.width > 0 && format.height > format.width && surface != null &&
+                !video.isContentBlocked() && hud.updateGutters(root, surface)) {
+            boolean canNavigate = video.getGroup() != null && !GeneralData.instance(root.getContext()).isChildModeEnabled();
+            hud.bind(video.getTitleFull(), video.getAuthor(), getPositionMs(), getDurationMs(), canNavigate);
+            hud.setVisibility(View.VISIBLE);
+        } else {
+            hud.setVisibility(View.GONE);
+        }
+        hud.postDelayed(mBuntalShortsTick, 500);
     }
 
     @Override
@@ -215,6 +279,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
      */
     @Override
     public void onStop() {
+        stopBuntalShortsHud();
         super.onStop();
 
         if (Util.SDK_INT > 23) {
@@ -235,11 +300,15 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
 
         showHideWidgets(true); // PIP mode fix
         blockEngine(false); // reset bg mode
+        mBuntalShortsResumed = true;
+        scheduleBuntalShortsHud();
         //ExoPlayerInitializer.enableAudioFocus(mPlayer, true); // Restore focus after PIP
     }
 
     @Override
     public void onPause() {
+        mBuntalShortsResumed = false;
+        stopBuntalShortsHud();
         super.onPause();
 
         // NOTE: don't move this into another place! Multiple components rely on it.
@@ -293,6 +362,8 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
     }
 
     public void onPIPChanged(boolean isInPIP) {
+        if (isInPIP) stopBuntalShortsHud();
+        else scheduleBuntalShortsHud();
         if (!isInPIP) {
             // Fix partially disappeared buttons after exit from PIP???
             notifyPlaybackRowChanged();
@@ -395,9 +466,11 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
 
         mPlaybackPresenter.setView(this); // replaced by the embed player?
         mPlaybackPresenter.onEngineInitialized();
+        scheduleBuntalShortsHud();
     }
 
     private void destroyPlayerObjects() {
+        stopBuntalShortsHud();
         setAdapter(null); // PlayerGlue->LeanbackPlayerAdapter->Context memory leak fix
         if (mRowsAdapter != null) {
             mRowsAdapter.clear();
@@ -838,6 +911,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
     @Override
     public void setVideo(Video video) {
         mExoPlayerController.setVideo(video);
+        scheduleBuntalShortsHud();
 
         if (mPlayerGlue != null && video != null) {
             // Preserve player formatting
@@ -1165,6 +1239,8 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
 
     @Override
     public void onDestroy() {
+        mBuntalShortsResumed = false;
+        stopBuntalShortsHud();
         super.onDestroy();
 
         Log.d(TAG, "Destroying PlaybackFragment...");
@@ -1226,6 +1302,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
     @Override
     public void showControlsOverlay(boolean runAnimation) {
         super.showControlsOverlay(mIsUIAnimationsEnabled);
+        stopBuntalShortsHud();
 
         // Do throttle. Called so many times. Rely on boxing because initial state is unknown.
         if (mIsControlsShownPreviously != null && mIsControlsShownPreviously) {
@@ -1263,6 +1340,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         }
 
         mIsControlsShownPreviously = false;
+        scheduleBuntalShortsHud();
     }
 
     /**
@@ -1599,6 +1677,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
     @Override
     public void resetPlayerState() {
         mExoPlayerController.resetPlayerState();
+        scheduleBuntalShortsHud();
         // Hide last frame of the previous video
         showBackgroundColor(R.color.player_background);
         setChatReceiver(null);

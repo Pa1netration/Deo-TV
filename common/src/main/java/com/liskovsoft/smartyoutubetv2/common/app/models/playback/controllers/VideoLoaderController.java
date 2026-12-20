@@ -1,6 +1,10 @@
 package com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers;
 
 import io.reactivex.Single;
+import io.reactivex.schedulers.Schedulers;
+import java.util.concurrent.Future;
+import com.liskovsoft.smartyoutubetv2.common.exoplayer.BuntalShortsCache;
+import com.liskovsoft.smartyoutubetv2.common.exoplayer.selector.FormatItem;
 import io.reactivex.android.schedulers.AndroidSchedulers;
 import java.util.concurrent.TimeUnit;
 
@@ -45,6 +49,89 @@ public class VideoLoaderController extends BasePlayerController {
     private Video mShortContinuationVideo;
     private long mShortContinuationTime;
     private long mShortContinuationRequest;
+    private Disposable mBuntalWarmAction;
+    private Future<?> mBuntalWarmBytes;
+    private Video mBuntalWarmTarget;
+    private String mBuntalWarmVideoId;
+    private MediaItemFormatInfo mBuntalWarmFormat;
+    private long mBuntalWarmTime;
+    private int mBuntalWarmAttempts;
+    private final Runnable mBuntalWarmNext = this::warmNextShort;
+
+    private void cancelBuntalWarmWork() {
+        Utils.removeCallbacks(mBuntalWarmNext);
+        RxHelper.disposeActions(mBuntalWarmAction);
+        mBuntalWarmAction = null;
+        if (mBuntalWarmBytes != null) mBuntalWarmBytes.cancel(true);
+        mBuntalWarmBytes = null;
+    }
+
+    private void clearBuntalWarm() {
+        cancelBuntalWarmWork();
+        mBuntalWarmTarget = null;
+        mBuntalWarmVideoId = null;
+        mBuntalWarmFormat = null;
+        mBuntalWarmTime = 0;
+        mBuntalWarmAttempts = 0;
+    }
+
+    private boolean canWarmShort(Video video) {
+        return video != null && video.belongsToShorts() && !video.isLive && !video.isContentBlocked() &&
+                !isEmbedPlayer() && getPlayer() != null && !getPlayer().isInPIPMode() &&
+                !getPlayer().isEngineBlocked() && getViewManager().isPlayerInForeground() && !getGeneralData().isChildModeEnabled();
+    }
+
+    private void scheduleWarmShort() {
+        if (canWarmShort(getVideo()) && mBuntalWarmTarget == null && mBuntalWarmAttempts < 5)
+            Utils.postDelayed(mBuntalWarmNext, 1500);
+    }
+
+    private void warmNextShort() {
+        Video current = getVideo();
+        if (!canWarmShort(current) || mBuntalWarmTarget != null) return;
+        if (++mBuntalWarmAttempts > 5) return;
+        if (!getPlayer().isPlaying() || getPlayer().isLoading()) { scheduleWarmShort(); return; }
+        VideoGroup group = current.getGroup();
+        Video next = group != null ? findAdjacentShort(group, current, true) : null;
+        if (next == null || next.isLive || next.videoId == null) return;
+        mBuntalWarmTarget = next;
+        final String nextId = next.videoId;
+        mBuntalWarmVideoId = nextId;
+        final long request = mSafetyRequest;
+        mBuntalWarmAction = verifiedFormat(next).subscribeOn(Schedulers.io())
+                .timeout(12, TimeUnit.SECONDS).observeOn(AndroidSchedulers.mainThread())
+                .subscribe(format -> {
+                    if (request != mSafetyRequest || getVideo() != current || mBuntalWarmTarget != next ||
+                            !canWarmShort(current) || !nextId.equals(next.videoId) || next.isContentBlocked() || format.isUnplayable() ||
+                            ContentSafetyPolicy.isRisky(format.getDescription(), format.getPlayabilityReason())) return;
+                    mBuntalWarmFormat = format;
+                    mBuntalWarmTime = android.os.SystemClock.elapsedRealtime();
+                    if (getPlayer().isPlaying() && !getPlayer().isLoading() && !format.isLive() &&
+                            format.containsDashFormats() && acceptAdaptiveFormats(format) &&
+                            !(getPlayerTweaksData().isHighBitrateFormatsEnabled() && format.hasExtendedHlsFormats())) {
+                        FormatItem v = getPlayer().getVideoFormat(), a = getPlayer().getAudioFormat();
+                        int size = v == null ? 720 : Math.min(v.getWidth(), v.getHeight());
+                        mBuntalWarmBytes = BuntalShortsCache.warm(getContext(), format,
+                                v == null ? null : v.getFormatId(), a == null ? null : a.getFormatId(), size > 0 ? size : 720);
+                    }
+                }, error -> { /* Original safety/load path remains the fallback. */ });
+    }
+
+    @Override
+    public void onPlay() { scheduleWarmShort(); }
+
+    @Override
+    public void onPause() {
+        cancelBuntalWarmWork();
+        if (mBuntalWarmFormat == null) mBuntalWarmTarget = null;
+    }
+
+    @Override
+    public void onBuffering() {
+        // Do not let speculative network work compete with a buffering current video.
+        cancelBuntalWarmWork();
+        if (mBuntalWarmFormat == null) mBuntalWarmTarget = null;
+    }
     private final Runnable mReloadVideo = () -> {
         getMainController().onNewVideo(getVideo());
     };
@@ -81,6 +168,9 @@ public class VideoLoaderController extends BasePlayerController {
 
     @Override
     public void onNewVideo(Video item) {
+        cancelBuntalWarmWork();
+        if (item == null || item != mBuntalWarmTarget) clearBuntalWarm();
+        mBuntalWarmAttempts = 0;
         mShortContinuationVideo = null;
         mShortContinuationRequest++;
         if (item == null) {
@@ -116,6 +206,7 @@ public class VideoLoaderController extends BasePlayerController {
 
     @Override
     public void onEngineReleased() {
+        clearBuntalWarm();
         mShortContinuationVideo = null;
         mShortContinuationRequest++;
         disposeActions();
@@ -130,6 +221,7 @@ public class VideoLoaderController extends BasePlayerController {
         getPlayer().setButtonState(R.id.action_repeat, video.finishOnEnded ? PlayerConstants.PLAYBACK_MODE_CLOSE : getPlayerData().getPlaybackMode());
         // Can't set title at this point
         //checkSleepTimer();
+        scheduleWarmShort();
     }
 
     @Override
@@ -317,23 +409,11 @@ public class VideoLoaderController extends BasePlayerController {
         Utils.post(mShowProgressBar);
         final long request = mSafetyRequest;
         final PlaybackView requestedPlayer = getPlayer();
-        ServiceManager service = YouTubeServiceManager.instance();
-        service.allowRestrictedVideos(false); // Always, regardless of Child Mode preference.
-        MediaItemService mediaItemManager = service.getMediaItemService();
-
-        // Request metadata even when the request contains only a video ID (cast/deep link).
-        // A missing or failed metadata response must not fall back to unchecked playback.
-        mFormatInfoAction = mediaItemManager.getMetadataObserve(video.videoId)
-                .firstOrError()
-                .flatMap(metadata -> {
-                    if (!video.videoId.equals(metadata.getVideoId()) || video.isContentBlocked() ||
-                            !ContentSafetyPolicy.canPlay(metadata.getTitle(),
-                            metadata.getDescription(), metadata.getAuthor(), metadata.getSecondTitle())) {
-                        return Single.<MediaItemFormatInfo>error(new SafetyRejectedException());
-                    }
-                    service.allowRestrictedVideos(false);
-                    return mediaItemManager.getFormatInfoObserve(video.videoId).firstOrError();
-                })
+        YouTubeServiceManager.instance().allowRestrictedVideos(false);
+        MediaItemFormatInfo warm = mBuntalWarmTarget == video && video.videoId.equals(mBuntalWarmVideoId) && mBuntalWarmFormat != null &&
+                android.os.SystemClock.elapsedRealtime() - mBuntalWarmTime < 45_000 ? mBuntalWarmFormat : null;
+        clearBuntalWarm();
+        mFormatInfoAction = (warm != null ? Single.just(warm) : verifiedFormat(video))
                 .timeout(20, TimeUnit.SECONDS)
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(formatInfo -> {
@@ -353,9 +433,31 @@ public class VideoLoaderController extends BasePlayerController {
                 });
     }
 
+    /** Metadata verification is shared by real playback and speculative requests. */
+    private Single<MediaItemFormatInfo> verifiedFormat(Video video) {
+        ServiceManager service = YouTubeServiceManager.instance();
+        service.allowRestrictedVideos(false); // Always, regardless of Child Mode preference.
+        MediaItemService mediaItemManager = service.getMediaItemService();
+
+        // Request metadata even when the request contains only a video ID (cast/deep link).
+        // A missing or failed metadata response must not fall back to unchecked playback.
+        return mediaItemManager.getMetadataObserve(video.videoId)
+                .firstOrError()
+                .flatMap(metadata -> {
+                    if (!video.videoId.equals(metadata.getVideoId()) || video.isContentBlocked() ||
+                            !ContentSafetyPolicy.canPlay(metadata.getTitle(),
+                            metadata.getDescription(), metadata.getAuthor(), metadata.getSecondTitle())) {
+                        return Single.<MediaItemFormatInfo>error(new SafetyRejectedException());
+                    }
+                    service.allowRestrictedVideos(false);
+                    return mediaItemManager.getFormatInfoObserve(video.videoId).firstOrError();
+                });
+    }
+
     private static final class SafetyRejectedException extends RuntimeException {}
 
     private void rejectPlayback(PlaybackView player, int message) {
+        clearBuntalWarm();
         Utils.removeCallbacks(mShowProgressBar, mReloadVideo, mLoadNext, mRestartEngine, mMetadataSync);
         player.setPlayWhenReady(false);
         player.resetPlayerState();
