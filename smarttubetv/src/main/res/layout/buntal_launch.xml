@@ -9,7 +9,7 @@
         android:layout_gravity="center" android:translationY="80dp"
         android:orientation="horizontal" android:gravity="center_vertical">
         <ProgressBar android:layout_width="22dp" android:layout_height="22dp"
-            android:indeterminate="true" android:indeterminateTint="#ED302D" />
+            android:indeterminate="true" android:indeterminateTint="#6D63F6" />
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:layout_marginStart="12dp" android:text="@string/buntal_launch_loading"
             android:textColor="#D6D6D6" android:textSize="16sp" />

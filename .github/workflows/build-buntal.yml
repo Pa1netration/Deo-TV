@@ -1,4 +1,4 @@
-name: Build Buntal TV 33.01 debug APK
+name: Build Deo TV debug APK
 on:
   workflow_dispatch:
 permissions:
@@ -19,6 +19,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: Buntal-TV-33.01-build-result
+          name: Deo-TV-build-result
           path: buntal-output/
           if-no-files-found: error

@@ -1,18 +1,18 @@
 <div align="center">
-  <img src="smarttubetv/src/main/res/drawable-xhdpi/buntal_launch_mark.png" alt="Buntal TV" width="320" />
-  <h1>Buntal TV</h1>
+  <img src="smarttubetv/src/main/res/drawable-xhdpi/buntal_launch_mark.png" alt="Deo TV" width="320" />
+  <h1>Deo TV</h1>
   <p>A cinematic, remote-first video experience for Android TV and TV boxes.</p>
-  <p><strong>1.0 Stable baseline</strong> · Based on SmartTube 33.01 · Open source</p>
+  <p><strong>1.0 Rebrand Preview</strong> · Based on SmartTube 33.01 · Open source</p>
   <p><a href="#features">Features</a> · <a href="#build">Build</a> · <a href="#limitations-and-privacy">Limitations</a> · <a href="#credits-and-license">Credits</a></p>
 </div>
 
-Buntal TV is an independent modification of [SmartTube](https://github.com/yuliskov/SmartTube), designed for a clean, cinematic television interface with built-in content filtering and convenient playback controls. It is not an official YouTube or Google product, and is not an official SmartTube release.
+Deo TV is an independent modification of [SmartTube](https://github.com/yuliskov/SmartTube), designed for a clean, cinematic television interface with built-in content filtering and convenient playback controls. It is not an official YouTube or Google product, and is not an official SmartTube release.
 
-The RC1 feature baseline was reported working on a MECOOL KM2 Android TV box. The **1.0 Stable** label refers to that tested project baseline, not a new production-signed APK. Other devices have not been independently verified.
+The RC1 feature baseline was reported working on a MECOOL KM2 Android TV box. The Deo TV rebrand is based on that tested project baseline; the new visual build is not yet device-tested or production-signed. Other devices have not been independently verified.
 
 ## Design
 
-<p align="center"><img src="Buntal_TV_Design_Reference.png" alt="Buntal TV cinematic home design concept" width="900" /></p>
+<p align="center"><img src="Deo_TV_Design_Reference.jpg" alt="Deo TV cinematic home design concept" width="900" /></p>
 
 *Design reference (mockup), not a screenshot of the final app. Actual video rows and artwork depend on the available feed.*
 
@@ -44,9 +44,9 @@ Up/Down switching applies when the full player controls are hidden. Auto-next ru
 The repository uses a manual GitHub Actions workflow. The existing build configuration is intentionally retained for reproducibility.
 
 1. Open the repository's **Actions** tab.
-2. Select **Build Buntal TV 33.01 debug APK** and run it from the `main` branch.
-3. After a successful run, open **Artifacts** and download `Buntal-TV-33.01-build-result`.
-4. Extract the archive to obtain `Buntal_TV_33.01_UI_Prototype_debug_universal.apk`, `SHA256.txt` and `build.log`.
+2. Select **Build Deo TV debug APK** and run it from the `main` branch.
+3. After a successful run, open **Artifacts** and download `Deo-TV-build-result`.
+4. Extract the archive to obtain `Deo_TV_1.0_debug_universal.apk`, `SHA256.txt` and `build.log`.
 
 From GitHub CLI in the repository:
 
@@ -61,13 +61,14 @@ To build locally on Linux with the Android SDK installed, use JDK 17, Git, an in
 bash build-buntal.sh
 ```
 
-The script restores the pinned upstream commit `03e17e30a205fd6abb7cbfd99131d5191c22b0f8` and its recursive submodules, overlays the Buntal TV source, runs the test suites and assembles the universal `ststableDebug` APK. Results are placed in `buntal-output/`.
+The script restores the pinned upstream commit `03e17e30a205fd6abb7cbfd99131d5191c22b0f8` and its recursive submodules, overlays the Deo TV source, runs the test suites and assembles the universal `ststableDebug` APK. Results are placed in `buntal-output/`.
 
 ### Tests
 
 ```sh
 bash safety-tests/run.sh
 bash safety-tests/run-shorts.sh
+bash safety-tests/run-rc.sh
 ```
 
 The RC audio/resume suite (`safety-tests/run-rc.sh`) is also run by the build script after restoring the source tree and required modules. Test results do not replace Android TV integration tests.
@@ -75,9 +76,9 @@ The RC audio/resume suite (`safety-tests/run-rc.sh`) is also run by the build sc
 ### Build identity and updates
 
 - Current Android application ID for the stable flavor: `org.smarttube.stable`.
-- Current Android version name: `33.01-buntal-ui.1`; version code: `2491`.
+- Current Android version name: `33.01-deo-ui.1`; version code: `2492`.
 - The workflow creates a **debug APK**, not a production-signed release. An upgrade requires compatible application ID and signing certificate.
-- A dedicated Buntal TV update channel and production signing setup have not been established. Use trusted builds from this repository; do not install upstream SmartTube updates as Buntal TV updates.
+- A dedicated Deo TV update channel and production signing setup have not been established. Use trusted builds from this repository; do not install upstream SmartTube updates as Deo TV updates.
 - Keep signing keys and credentials private. Never commit `keystore.properties` or signing keys.
 
 ## Limitations and privacy
@@ -87,11 +88,11 @@ The RC audio/resume suite (`safety-tests/run-rc.sh`) is also run by the build sc
 - Thumbnails are not visually classified. DASH prebuffering is bounded; SABR preloading is limited to metadata and format preparation.
 - Audio leveling is adaptive RMS processing, not professional LUFS normalization. Dolby/DTS passthrough and other formats that bypass the PCM processor may not be leveled.
 - Continue Watching uses local playback records and respects the implemented history and incognito restrictions. Older records may not have all metadata flags.
-- The app connects to YouTube and may use inherited third-party integrations. The upstream [privacy document](PRIVACY.md) applies specifically to the original SmartTube F-Droid flavor; it is **not** a privacy policy for the Buntal TV stable/debug build. A full independent privacy/security audit has not been performed.
+- The app connects to YouTube and may use inherited third-party integrations. The upstream [privacy document](PRIVACY.md) applies specifically to the original SmartTube F-Droid flavor; it is **not** a privacy policy for the Deo TV stable/debug build. A full independent privacy/security audit has not been performed.
 
 ## Credits and license
 
-Buntal TV is derived from [SmartTube by yuliskov and contributors](https://github.com/yuliskov/SmartTube). It also includes the original project dependencies, including ExoPlayer and AndroidX Leanback. Their respective licenses, notices and documentation are retained.
+Deo TV is derived from [SmartTube by yuliskov and contributors](https://github.com/yuliskov/SmartTube). It also includes the original project dependencies, including ExoPlayer and AndroidX Leanback. Their respective licenses, notices and documentation are retained.
 
 The root project is distributed under the [MIT License](LICENSE). Third-party components remain subject to their own licenses.
 

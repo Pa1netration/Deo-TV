@@ -24,22 +24,22 @@
     <color name="card_default_text">#FFFFFF</color>
 
     <!-- Browse fragment colors -->
-    <color name="shelf_background">#282828</color>
-    <color name="shelf_background_dark">#131313</color>
+    <color name="shelf_background">#1A2230</color>
+    <color name="shelf_background_dark">#0D111D</color>
     <color name="icon_background">#4A4F51</color>
     <color name="icon_alt_background">#2A2F51</color>
     <color name="player_background">#FF000000</color>
 
     <!-- Dark color scheme -->
-    <color name="scheme_grey_background">#181818</color>
-    <color name="scheme_grey_background_dark">#181818</color>
+    <color name="scheme_grey_background">#111725</color>
+    <color name="scheme_grey_background_dark">#111725</color>
     <color name="scheme_grey_shelf_background_dark">#000000</color>
-    <color name="scheme_grey_card_background_dark">#121212</color>
+    <color name="scheme_grey_card_background_dark">#151C29</color>
 
     <!-- Red color scheme -->
-    <color name="scheme_red_background">#131313</color>
+    <color name="scheme_red_background">#0D111D</color>
     <color name="scheme_red_background_dark">@color/dark_red</color>
-    <color name="scheme_red_shelf_background_dark">#131313</color>
+    <color name="scheme_red_shelf_background_dark">#0D111D</color>
     <color name="scheme_red_card_background_dark">#36474f</color>
 
     <!-- Blue color scheme -->

@@ -137,7 +137,8 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
 
         LinearLayout screen = new LinearLayout(requireContext());
         screen.setOrientation(LinearLayout.VERTICAL);
-        screen.setBackgroundColor(Color.rgb(19, 19, 19));
+        screen.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{0xff101b2a, 0xff0d111d, 0xff17152a}));
         screen.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
         screen.addView(createBuntalHeader(), new LinearLayout.LayoutParams(-1, dp(68)));
         // Build Featured only when an eligible video arrives, not during first layout.
@@ -164,6 +165,14 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         return d;
     }
 
+    private GradientDrawable deoGradient(int radius, boolean focused) {
+        GradientDrawable d = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{0xff328dec, 0xff7553ed});
+        d.setCornerRadius(dp(radius));
+        if (focused) d.setStroke(dp(2), 0xffb5caff);
+        return d;
+    }
+
     private TextView remoteButton(String text) {
         TextView v = new TextView(requireContext());
         v.setText(text);
@@ -176,9 +185,9 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         v.setClickable(true);
         v.setPadding(dp(8), 0, dp(8), 0);
         StateListDrawable bg = new StateListDrawable();
-        bg.addState(new int[]{android.R.attr.state_focused}, pill(0xffd92929, Color.WHITE, 20));
-        bg.addState(new int[]{android.R.attr.state_selected}, pill(0xffc62828, 0, 20));
-        bg.addState(new int[]{}, pill(0xff171717, 0, 20));
+        bg.addState(new int[]{android.R.attr.state_focused}, deoGradient(20, true));
+        bg.addState(new int[]{android.R.attr.state_selected}, deoGradient(20, false));
+        bg.addState(new int[]{}, pill(Color.TRANSPARENT, 0, 20));
         v.setBackground(bg);
         return v;
     }
@@ -201,26 +210,18 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.setPadding(dp(18), dp(6), dp(18), dp(6));
-        header.setBackgroundColor(0xff101010);
-        ImageView logo = new ImageView(requireContext());
-        logo.setImageResource(R.mipmap.app_icon);
-        logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        header.addView(logo, new LinearLayout.LayoutParams(dp(40), dp(40)));
-        TextView brand = new TextView(requireContext());
-        android.text.SpannableString brandText = new android.text.SpannableString("Buntal TV");
-        brandText.setSpan(new android.text.style.ForegroundColorSpan(0xffed302d), 7, 9, 0);
-        brand.setText(brandText);
-        brand.setTextColor(Color.WHITE);
-        brand.setTextSize(20);
-        brand.setTypeface(null, android.graphics.Typeface.BOLD);
-        brand.setGravity(Gravity.CENTER_VERTICAL);
-        header.addView(brand, new LinearLayout.LayoutParams(-2, -1));
+        header.setBackground(pill(0xff101522, 0, 0));
         boolean compact = getResources().getConfiguration().screenWidthDp < 850;
-        brand.setTextSize(compact ? 16 : 20);
-        if (getResources().getConfiguration().screenWidthDp < 540) brand.setVisibility(View.GONE);
+        ImageView logo = new ImageView(requireContext());
+        logo.setImageResource(R.drawable.buntal_launch_mark);
+        logo.setContentDescription(getString(R.string.app_name));
+        logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        header.addView(logo, new LinearLayout.LayoutParams(dp(compact ? 100 : 148), dp(44)));
         addHeaderDivider(header, compact ? 6 : 12);
         mBuntalTabs = new LinearLayout(requireContext());
         mBuntalTabs.setGravity(Gravity.CENTER_VERTICAL | Gravity.CENTER_HORIZONTAL);
+        mBuntalTabs.setPadding(dp(4), dp(4), dp(4), dp(4));
+        mBuntalTabs.setBackground(pill(0xff1b2230, 0xff343c51, 24));
         HorizontalScrollView scroll = new HorizontalScrollView(requireContext());
         scroll.setHorizontalScrollBarEnabled(false);
         scroll.setFillViewport(true);
@@ -253,7 +254,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
 
     private void addHeaderDivider(LinearLayout header, int margin) {
         View divider = new View(requireContext());
-        divider.setBackgroundColor(0xff424242);
+        divider.setBackgroundColor(0xff343C51);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(1), dp(32));
         params.setMargins(dp(margin), 0, dp(margin), 0);
         header.addView(divider, params);
@@ -261,7 +262,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
 
     private View createFeaturedPanel() {
         mBuntalHero = new FrameLayout(requireContext());
-        mBuntalHero.setBackground(pill(0xff131b24, 0, 14));
+        mBuntalHero.setBackground(pill(0xff111827, 0, 14));
         mBuntalHero.setClipToOutline(true);
         mHeroImage = new ImageView(requireContext());
         mHeroImage.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -272,7 +273,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         mBuntalHero.addView(backdrop, new FrameLayout.LayoutParams(-1, -1));
         View scrim = new View(requireContext());
         scrim.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{0xff10151c, 0xee10151c, 0x8810151c, 0x0010151c}));
+                new int[]{0xff101522, 0xee101522, 0x88101522, 0x00101522}));
         mBuntalHero.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
         LinearLayout overlay = new LinearLayout(requireContext());
         overlay.setPadding(dp(24), dp(10), dp(24), dp(10));
@@ -285,7 +286,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         TextView label = new TextView(requireContext());
         label.setText("FEATURED"); label.setTextColor(Color.WHITE); label.setTextSize(12);
         label.setTypeface(null, android.graphics.Typeface.BOLD);
-        label.setBackground(pill(0xff812122, 0, 8));
+        label.setBackground(pill(0xff5340A9, 0, 8));
         label.setPadding(dp(10), dp(3), dp(10), dp(3));
         copy.addView(label, new LinearLayout.LayoutParams(-2, -2));
         mHeroTitle = new TextView(requireContext());
@@ -301,8 +302,8 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         actionsParams.topMargin = dp(5);
         mHeroWatch = remoteButton("▶ Watch Now");
         StateListDrawable watchBg = new StateListDrawable();
-        watchBg.addState(new int[]{android.R.attr.state_focused}, pill(0xffd92929, Color.WHITE, 10));
-        watchBg.addState(new int[]{}, pill(0xff444444, 0, 10));
+        watchBg.addState(new int[]{android.R.attr.state_focused}, deoGradient(20, true));
+        watchBg.addState(new int[]{}, deoGradient(20, false));
         mHeroWatch.setBackground(watchBg);
         mHeroWatch.setOnClickListener(v -> { if (mFeaturedVideo != null && !mFeaturedVideo.isContentBlocked()) mBrowsePresenter.onVideoItemClicked(mFeaturedVideo); });
         actions.addView(mHeroWatch, new LinearLayout.LayoutParams(-2, dp(40)));
@@ -317,7 +318,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         dots.rightMargin = dp(16); dots.bottomMargin = dp(6);
         mBuntalHero.addView(mHeroDots, dots);
         // A static border is cheap to render; actual remote focus is marked on the controls.
-        GradientDrawable border = pill(Color.TRANSPARENT, 0xffed302d, 14);
+        GradientDrawable border = pill(Color.TRANSPARENT, 0xff6D63F6, 14);
         mBuntalHero.setForeground(border);
         mBuntalHero.setVisibility(View.GONE);
         return mBuntalHero;
@@ -344,9 +345,9 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
                     id == MediaGroup.TYPE_SHORTS ? R.drawable.icon_shorts :
                     id == MediaGroup.TYPE_KIDS_HOME ? R.drawable.icon_kids_home :
                     id == MediaGroup.TYPE_HISTORY ? R.drawable.icon_history : R.drawable.icon_settings;
-            TextView tab = compact && settings ? iconButton(res, section.getTitle()) : remoteButton(section.getTitle());
+            TextView tab = settings ? iconButton(res, section.getTitle()) : remoteButton(section.getTitle());
             tab.setContentDescription(section.getTitle());
-            if (!settings || !compact) {
+            if (!settings) {
                 tab.setTextSize(compact ? 14 : 16);
                 tab.setPadding(dp(compact ? 8 : 12), 0, dp(compact ? 8 : 12), 0);
                 Drawable icon = ContextCompat.getDrawable(requireContext(), res);
@@ -363,7 +364,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
                 mBrowsePresenter.requestBuntalShortsAutoplay(id == MediaGroup.TYPE_SHORTS);
                 selectSection(indexOf(id), false);
             });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(compact && settings ? dp(40) : -2, dp(44));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(settings ? dp(compact ? 40 : 48) : -2, dp(44));
             lp.setMargins(dp(compact ? 4 : 8), 0, dp(compact ? 4 : 8), 0);
             (settings ? mBuntalSettings : mBuntalTabs).addView(tab, lp);
             mTabViews.put(id, tab);

@@ -1024,7 +1024,7 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
         vh.mControlsVh = (ControlBarPresenter.ViewHolder) mPlaybackControlsPresenter
                 .onCreateViewHolder(vh.mControlsDock);
         vh.mProgressBar.setProgressColor(mProgressColorSet ? mProgressColor
-                : 0xFFED302D);
+                : 0xFF6D63F6);
         vh.mProgressBar.setSecondaryProgressColor(mSecondaryProgressColorSet
                 ? mSecondaryProgressColor
                 : 0xFF929292);

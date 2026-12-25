@@ -35,7 +35,7 @@ public final class BuntalShortsHud extends FrameLayout {
         addView(mInfo, new LayoutParams(1, LayoutParams.WRAP_CONTENT, Gravity.LEFT | Gravity.CENTER_VERTICAL));
         addView(mRemote, new LayoutParams(1, LayoutParams.WRAP_CONTENT, Gravity.RIGHT | Gravity.CENTER_VERTICAL));
 
-        TextView brand = text(13, 0xFFFF6666, true);
+        TextView brand = text(13, 0xFF8BA9FF, true);
         brand.setText(R.string.buntal_shorts_brand);
         add(mInfo, brand, 0);
         mTitle = text(22, Color.WHITE, true);
@@ -123,7 +123,7 @@ public final class BuntalShortsHud extends FrameLayout {
         LinearLayout layout = new LinearLayout(getContext());
         layout.setOrientation(LinearLayout.VERTICAL);
         layout.setPadding(dp(14), dp(15), dp(14), dp(15));
-        layout.setBackground(shape(0xDD171717, 0xFF363636, 12));
+        layout.setBackground(shape(0xDD171E2B, 0xFF39445A, 12));
         return layout;
     }
 
@@ -149,7 +149,7 @@ public final class BuntalShortsHud extends FrameLayout {
         TextView badge = text(15, Color.WHITE, true);
         badge.setGravity(Gravity.CENTER);
         badge.setText(key);
-        badge.setBackground(shape(0xFF303030, 0xFF555555, 20));
+        badge.setBackground(shape(0xFF242C3C, 0xFF555555, 20));
         row.addView(badge, new LinearLayout.LayoutParams(dp(38), dp(36)));
         TextView caption = text(14, 0xFFE6E6E6, false);
         caption.setText(label);

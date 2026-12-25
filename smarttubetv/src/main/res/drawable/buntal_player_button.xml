@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:state_enabled="false"><shape android:shape="oval"><solid android:color="#55333333" /></shape></item>
-    <item android:state_pressed="true"><shape android:shape="oval"><solid android:color="#FF505050" /><stroke android:width="2dp" android:color="#FFFF8888" /></shape></item>
-    <item android:state_focused="true"><shape android:shape="oval"><solid android:color="#FF505050" /><stroke android:width="2dp" android:color="#FFFFFFFF" /></shape></item>
-    <item><shape android:shape="oval"><solid android:color="#B52A2A2A" /></shape></item>
+    <item android:state_enabled="false"><shape android:shape="oval"><solid android:color="#5529364B" /></shape></item>
+    <item android:state_pressed="true"><shape android:shape="oval"><solid android:color="#FF36455D" /><stroke android:width="2dp" android:color="#FFA5B7FF" /></shape></item>
+    <item android:state_focused="true"><shape android:shape="oval"><solid android:color="#FF36455D" /><stroke android:width="2dp" android:color="#FFFFFFFF" /></shape></item>
+    <item><shape android:shape="oval"><solid android:color="#B520283A" /></shape></item>
 </selector>

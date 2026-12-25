@@ -34,6 +34,6 @@ bash gradlew :smarttubetv:assembleStstableDebug --no-daemon --stacktrace
 shopt -s nullglob
 apks=(smarttubetv/build/outputs/apk/ststable/debug/*_universal.apk)
 [[ ${#apks[@]} -eq 1 ]] || { echo 'Expected exactly one universal debug APK'; exit 1; }
-cp "${apks[0]}" "$OUT/Buntal_TV_33.01_UI_Prototype_debug_universal.apk"
-sha256sum "$OUT/Buntal_TV_33.01_UI_Prototype_debug_universal.apk" > "$OUT/SHA256.txt"
+cp "${apks[0]}" "$OUT/Deo_TV_1.0_debug_universal.apk"
+sha256sum "$OUT/Deo_TV_1.0_debug_universal.apk" > "$OUT/SHA256.txt"
 echo 'Debug APK built. Device testing is still required.'

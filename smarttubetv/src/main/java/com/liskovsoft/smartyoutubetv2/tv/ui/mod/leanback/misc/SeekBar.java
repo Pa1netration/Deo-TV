@@ -93,7 +93,7 @@ public final class SeekBar extends View {
         setWillNotDraw(false);
         mBackgroundPaint.setColor(0xFF474747);
         mSecondProgressPaint.setColor(0xFF929292);
-        mProgressPaint.setColor(0xFFED302D);
+        mProgressPaint.setColor(0xFF6D63F6);
         mKnobPaint.setColor(Color.WHITE);
         final float density = context.getResources().getDisplayMetrics().density;
         mBarHeight = Math.max(1, Math.round(4 * density));

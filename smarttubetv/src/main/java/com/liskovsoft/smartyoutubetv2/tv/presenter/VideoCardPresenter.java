@@ -99,8 +99,8 @@ public class VideoCardPresenter extends LongClickPresenter {
                 android.graphics.drawable.GradientDrawable outline = new android.graphics.drawable.GradientDrawable();
                 float density = context.getResources().getDisplayMetrics().density;
                 outline.setColor(android.graphics.Color.TRANSPARENT);
-                outline.setCornerRadius(8 * density);
-                outline.setStroke(Math.max(1, Math.round(2 * density)), android.graphics.Color.WHITE);
+                outline.setCornerRadius(12 * density);
+                outline.setStroke(Math.max(1, Math.round(2 * density)), 0xff8BA9FF);
                 android.graphics.drawable.StateListDrawable focus = new android.graphics.drawable.StateListDrawable();
                 focus.addState(new int[]{android.R.attr.state_focused}, outline);
                 focus.addState(new int[]{}, new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
@@ -112,7 +112,7 @@ public class VideoCardPresenter extends LongClickPresenter {
     }
 
     private void updateCardBackgroundColor(ComplexImageCardView view, boolean selected) {
-        int backgroundColor = mCinematicHome ? (selected ? 0xff333333 : 0xff171717) : selected ? mSelectedBackgroundColor : mDefaultBackgroundColor;
+        int backgroundColor = mCinematicHome ? (selected ? 0xff29364B : 0xff171E2B) : selected ? mSelectedBackgroundColor : mDefaultBackgroundColor;
         int textColor = mCinematicHome ? android.graphics.Color.WHITE : selected ? mSelectedTextColor : mDefaultTextColor;
 
         // Both background colors should be set because the view's

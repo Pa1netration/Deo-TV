@@ -1,1 +1,1 @@
-Browse media content with your own rules on Android TV
+Deo TV is an independent SmartTube-derived application for Android TV with a dark blue-violet interface, remote navigation, Shorts, Continue Watching and metadata-based content filtering.
