@@ -50,7 +50,7 @@ done
 "$AAPT" dump badging "$TMP/signed.apk" | sed -n '1p' >> "$TMP/SIGNING.txt"
 grep -Fq "package: name='org.smarttube.stable'" "$TMP/SIGNING.txt"
 mkdir -p buntal-output
-cp "$TMP/signed.apk" buntal-output/Deo_TV_1.3_release_universal.apk
+cp "$TMP/signed.apk" buntal-output/Deo_TV_1.4_release_universal.apk
 cp "$TMP/SIGNING.txt" buntal-output/SIGNING.txt
-(cd buntal-output && sha256sum Deo_TV_1.3_release_universal.apk > SHA256.txt)
+(cd buntal-output && sha256sum Deo_TV_1.4_release_universal.apk > SHA256.txt)
 echo 'Release APK signature and application ID verified.'

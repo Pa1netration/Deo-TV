@@ -187,6 +187,9 @@ public class VideoCardPresenter extends LongClickPresenter {
                         .load(video.cardImageUrl) // always working
                         //.placeholder(mDefaultCardImage)
                         .apply(ViewUtil.glideOptions())
+                        // Keep fallback decode size and disk policy identical to the main request.
+                        .override(mWidth, mHeight)
+                        .diskCacheStrategy(VERSION.SDK_INT > 21 ? DiskCacheStrategy.ALL : DiskCacheStrategy.NONE)
                         .listener(mErrorListener)
                         .error(R.drawable.card_placeholder) // R.color.lb_grey
                 )
