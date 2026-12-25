@@ -5,6 +5,6 @@
     <string name="deo_upstream_sources">Original project (SmartTube)</string>
     <string name="deo_upstream_donation">Support original project</string>
     <string name="deo_upstream_feedback">Original project community</string>
-    <string name="deo_builds_url" translatable="false">https://github.com/Pa1netration/Buntal-TV/actions</string>
-    <string name="deo_sources_url" translatable="false">https://github.com/Pa1netration/Buntal-TV</string>
+    <string name="deo_builds_url" translatable="false">https://github.com/Pa1netration/Deo-TV/actions</string>
+    <string name="deo_sources_url" translatable="false">https://github.com/Pa1netration/Deo-TV</string>
 </resources>

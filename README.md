@@ -2,13 +2,13 @@
   <img src="smarttubetv/src/main/res/drawable-xhdpi/buntal_launch_mark.png" alt="Deo TV" width="320" />
   <h1>Deo TV</h1>
   <p>A cinematic, remote-first video experience for Android TV and TV boxes.</p>
-  <p><strong>1.4.1 Adaptive Navigation Hotfix</strong> · Based on SmartTube 33.01 · Open source</p>
+  <p><strong>1.4.1 Stable Release</strong> · Based on SmartTube 33.01 · Open source</p>
   <p><a href="#features">Features</a> · <a href="#build">Build</a> · <a href="#limitations-and-privacy">Limitations</a> · <a href="#credits-and-license">Credits</a></p>
 </div>
 
 Deo TV is an independent modification of [SmartTube](https://github.com/yuliskov/SmartTube), designed for a clean, cinematic television interface with built-in content filtering and convenient playback controls. It is not an official YouTube or Google product, and is not an official SmartTube release.
 
-The RC1 feature baseline was reported working on a MECOOL KM2 Android TV box. The Deo TV rebrand is based on that tested project baseline; the 1.1 and 1.2 signed updates were reported working without uninstall. Other devices have not been independently verified.
+The RC1 feature baseline was reported working on a MECOOL KM2 Android TV box. The Deo TV rebrand is based on that tested project baseline; the 1.1 through 1.4.1 signed updates were reported working without uninstall; the 17 final regression checks passed on MECOOL KM2. Other devices have not been independently verified.
 
 ## Design
 
@@ -41,7 +41,7 @@ Up/Down switching applies when the full player controls are hidden. Auto-next ru
 
 ## Build
 
-The manual **Build Deo TV signed release APK** workflow builds the pinned upstream source and runs the existing tests before signing. Configure the repository signing secrets with `bash setup-deo-signing.sh` on a trusted local device first. Run `gh workflow run build-buntal.yml --ref main`. Download the `Deo-TV-build-result` artifact from the successful run. It contains `Deo_TV_1.4.1_release_universal.apk`, `SHA256.txt`, `SIGNING.txt` and `build.log`. A failed run does not publish an unsigned APK.
+The manual **Build Deo TV signed release APK** workflow builds the pinned upstream source and runs the existing tests before signing. Configure the repository signing secrets with `bash setup-deo-signing.sh` on a trusted local device first. Run `gh workflow run build-deo.yml --ref main`. Download the `Deo-TV-build-result` artifact from the successful run. It contains `Deo_TV_1.4.1_release_universal.apk`, `SHA256.txt`, `SIGNING.txt` and `build.log`. A failed run does not publish an unsigned APK.
 
 For local Linux builds, use JDK 17, Android SDK and accepted licenses; run `bash build-buntal.sh` to produce an intermediate APK. The signing step requires the same private key and credentials. Keep keys outside the repository.
 
@@ -83,3 +83,7 @@ The upstream project has previously published a security notice about potentiall
 ## Support
 
 Report issues in this repository (if Issues are enabled). Include the device model, Android version, build identifier and steps to reproduce. For build errors, attach the relevant portion of `build.log`. For startup issues, the `BuntalStartup` log tag can help. Remove personal information, credentials and account tokens before sharing logs.
+
+## Stable releases
+
+Signed APKs and checksums are available from [GitHub Releases](https://github.com/Pa1netration/Deo-TV/releases). Access requires repository permission. Verify SHA-256 before installation.

@@ -1,0 +1,23 @@
+# Changelog
+
+## 1.4.1 — Stable (2026-12-25)
+- Adaptive navigation spacing for Malay and English.
+- Final regression: 17/17 checks reported passed on MECOOL KM2.
+- Repository migration to Deo-TV; release documentation and workflow naming.
+- Application ID org.smarttube.stable, version code 2498 and permanent signing retained.
+
+## 1.4
+- Thumbnail disk cache increased to 48 MiB; bounded fallback dimensions.
+
+## 1.3
+- Branding cleanup and project-specific About links; upstream credits retained.
+
+## 1.2
+- Gradient focus borders and Settings descriptions.
+
+## 1.1
+- Aurora layout refinement.
+
+## 1.0
+- Deo TV visual identity and permanent release signing.
+- Retains the inherited playback, Shorts, history and content-filtering features.
