@@ -1,4 +1,4 @@
-name: Build Deo TV debug APK
+name: Build Deo TV signed release APK
 on:
   workflow_dispatch:
 permissions:
@@ -13,8 +13,14 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Build debug universal APK
+      - name: Build release universal APK
         run: bash build-buntal.sh
+      - name: Sign and verify release APK
+        env:
+          DEO_KEYSTORE_B64: ${{ secrets.DEO_KEYSTORE_B64 }}
+          DEO_KEYSTORE_PASSWORD: ${{ secrets.DEO_KEYSTORE_PASSWORD }}
+          DEO_CERT_SHA256: ${{ secrets.DEO_CERT_SHA256 }}
+        run: bash sign-deo.sh
       - name: Upload APK and build log
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
