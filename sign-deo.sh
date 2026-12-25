@@ -14,13 +14,22 @@ TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 umask 077
 printf '%s' "$DEO_KEYSTORE_B64" | base64 -d > "$TMP/deo.p12"
+# Compare the configured fingerprint with the actual keystore before signing.
+normalize_fingerprint() {
+  LC_ALL=C tr -d ':[:space:]' | LC_ALL=C tr '[:upper:]' '[:lower:]'
+}
+expected=$(printf '%s' "$DEO_CERT_SHA256" | normalize_fingerprint)
+[[ "$expected" =~ ^[0-9a-f]{64}$ ]] || { echo 'Invalid DEO_CERT_SHA256 format'; exit 1; }
+keytool -exportcert -storetype PKCS12 -keystore "$TMP/deo.p12" -alias deo -storepass:env DEO_KEYSTORE_PASSWORD > "$TMP/cert.der"
+keystore_digest=$(sha256sum "$TMP/cert.der" | cut -d' ' -f1)
+[[ "$keystore_digest" == "$expected" ]] || { echo 'Configured fingerprint differs from keystore; rerun setup with existing key'; exit 1; }
 # Align before signing; never publish an unverified file.
 "$ALIGN" -f 4 deo-unsigned/Deo_TV_unsigned.apk "$TMP/aligned.apk"
 "$SIGNER" sign --ks "$TMP/deo.p12" --ks-type PKCS12 --ks-key-alias deo --ks-pass env:DEO_KEYSTORE_PASSWORD --key-pass env:DEO_KEYSTORE_PASSWORD --out "$TMP/signed.apk" "$TMP/aligned.apk"
 "$SIGNER" verify --verbose --print-certs "$TMP/signed.apk" > "$TMP/SIGNING.txt"
-actual=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$TMP/SIGNING.txt")
-expected=$(printf '%s' "$DEO_CERT_SHA256" | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')
-[[ "$actual" == "$expected" && "$expected" =~ ^[0-9a-f]{64}$ ]] || { echo 'Signing certificate mismatch'; exit 1; }
+actual=$(LC_ALL=C sed -nE 's/^[[:space:]]*Signer #1 certificate SHA-256 digest:[[:space:]]*//p' "$TMP/SIGNING.txt" | normalize_fingerprint)
+[[ "$actual" =~ ^[0-9a-f]{64}$ ]] || { echo 'Unable to parse APK signer SHA-256'; exit 1; }
+[[ "$actual" == "$expected" && "$actual" == "$keystore_digest" ]] || { echo 'APK certificate differs from verified keystore'; exit 1; }
 "$AAPT" dump badging "$TMP/signed.apk" | sed -n '1p' >> "$TMP/SIGNING.txt"
 grep -Fq "package: name='org.smarttube.stable'" "$TMP/SIGNING.txt"
 mkdir -p buntal-output
