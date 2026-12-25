@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="deo_settings_desc_account">Manage profiles &amp; sign in</string>
+    <string name="deo_settings_desc_cast">Pair phone or remote</string>
+    <string name="deo_settings_desc_language">Language &amp; region</string>
+    <string name="deo_settings_desc_app">App preferences</string>
+    <string name="deo_settings_desc_main_ui">Themes, fonts &amp; scaling</string>
+    <string name="deo_settings_desc_player">Video &amp; playback</string>
+    <string name="deo_settings_desc_afr">Match video frame rate</string>
+    <string name="deo_settings_desc_subtitles">Captions &amp; appearance</string>
+    <string name="deo_settings_desc_search">Search preferences</string>
+    <string name="deo_settings_desc_block">Sponsored segment settings</string>
+    <string name="deo_settings_desc_dearrow">Community titles &amp; thumbnails</string>
+    <string name="deo_settings_desc_backup">Save &amp; restore settings</string>
+    <string name="deo_settings_desc_about">Version &amp; app information</string>
+</resources>

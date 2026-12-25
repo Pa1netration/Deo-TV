@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="deo_settings_desc_account">Urus profil dan log masuk</string>
+    <string name="deo_settings_desc_cast">Sambungkan telefon atau alat kawalan</string>
+    <string name="deo_settings_desc_language">Bahasa dan wilayah</string>
+    <string name="deo_settings_desc_app">Keutamaan aplikasi</string>
+    <string name="deo_settings_desc_main_ui">Tema, fon dan skala</string>
+    <string name="deo_settings_desc_player">Video dan main balik</string>
+    <string name="deo_settings_desc_afr">Padankan kadar bingkai video</string>
+    <string name="deo_settings_desc_subtitles">Sari kata dan paparan</string>
+    <string name="deo_settings_desc_search">Keutamaan carian</string>
+    <string name="deo_settings_desc_block">Tetapan segmen tajaan</string>
+    <string name="deo_settings_desc_dearrow">Tajuk dan lakaran kecil komuniti</string>
+    <string name="deo_settings_desc_backup">Simpan dan pulihkan tetapan</string>
+    <string name="deo_settings_desc_about">Versi dan maklumat aplikasi</string>
+</resources>

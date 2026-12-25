@@ -138,9 +138,9 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         LinearLayout screen = new LinearLayout(requireContext());
         screen.setOrientation(LinearLayout.VERTICAL);
         screen.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{0xff102338, 0xff0b0e19, 0xff19152d}));
+                new int[]{0xff102337, 0xff0b0e19, 0xff171327}));
         screen.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
-        screen.addView(createBuntalHeader(), new LinearLayout.LayoutParams(-1, dp(76)));
+        screen.addView(createBuntalHeader(), new LinearLayout.LayoutParams(-1, dp(68)));
         // Build Featured only when an eligible video arrives, not during first layout.
         mReportedHomeContent = false;
         scheduleBuntalTabs();
@@ -209,7 +209,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         LinearLayout header = new LinearLayout(requireContext());
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(dp(28), dp(10), dp(28), dp(10));
+        header.setPadding(dp(28), dp(7), dp(28), dp(7));
         header.setBackgroundColor(Color.TRANSPARENT);
         boolean compact = getResources().getConfiguration().screenWidthDp < 850;
         ImageView logo = new ImageView(requireContext());
@@ -221,13 +221,13 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         mBuntalTabs = new LinearLayout(requireContext());
         mBuntalTabs.setGravity(Gravity.CENTER_VERTICAL | Gravity.CENTER_HORIZONTAL);
         mBuntalTabs.setPadding(dp(4), dp(4), dp(4), dp(4));
-        mBuntalTabs.setBackground(pill(0xff1b2230, 0xff343c51, 24));
+        mBuntalTabs.setBackground(pill(0xff1b2230, 0xff343c51, 28));
         HorizontalScrollView scroll = new HorizontalScrollView(requireContext());
         scroll.setHorizontalScrollBarEnabled(false);
-        scroll.setFillViewport(true);
+        // Keep the navigation group centered inside its scroll area.
         scroll.setFocusable(false);
         scroll.setClipToPadding(false);
-        scroll.setFillViewport(false);
+        scroll.setFillViewport(true);
         scroll.addView(mBuntalTabs, new FrameLayout.LayoutParams(-2, -1, Gravity.CENTER));
         header.addView(scroll, new LinearLayout.LayoutParams(0, -1, 1f));
         
@@ -275,7 +275,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         mBuntalHero.addView(backdrop, new FrameLayout.LayoutParams(-1, -1));
         View scrim = new View(requireContext());
         scrim.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{0xff101522, 0xf2101522, 0x66101522, 0x00101522}));
+                new int[]{0xff101522, 0xe6101522, 0x33101522, 0x00101522}));
         mBuntalHero.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
         LinearLayout overlay = new LinearLayout(requireContext());
         overlay.setPadding(dp(28), dp(14), dp(28), dp(14));
@@ -286,13 +286,13 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         overlay.addView(copy, new LinearLayout.LayoutParams(0, -1, .57f));
         overlay.addView(new View(requireContext()), new LinearLayout.LayoutParams(0, 1, .43f));
         TextView label = new TextView(requireContext());
-        label.setText("FEATURED"); label.setTextColor(Color.WHITE); label.setTextSize(12);
+        label.setText("★ FEATURED"); label.setTextColor(Color.WHITE); label.setTextSize(12);
         label.setTypeface(null, android.graphics.Typeface.BOLD);
-        label.setBackground(pill(0xff5340A9, 0, 8));
+        label.setBackground(pill(0xffb94364, 0, 12));
         label.setPadding(dp(10), dp(3), dp(10), dp(3));
         copy.addView(label, new LinearLayout.LayoutParams(-2, -2));
         mHeroTitle = new TextView(requireContext());
-        mHeroTitle.setTextColor(Color.WHITE); mHeroTitle.setTextSize(25);
+        mHeroTitle.setTextColor(Color.WHITE); mHeroTitle.setTextSize(getResources().getConfiguration().screenHeightDp < 500 ? 22 : 26);
         mHeroTitle.setTypeface(null, android.graphics.Typeface.BOLD);
         mHeroTitle.setMaxLines(2); mHeroTitle.setEllipsize(TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(-1, -2);
@@ -305,6 +305,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         LinearLayout.LayoutParams actionsParams = new LinearLayout.LayoutParams(-2, -2);
         actionsParams.topMargin = dp(12);
         mHeroWatch = remoteButton("▶ Watch Now");
+        mHeroWatch.setPadding(dp(16), 0, dp(16), 0);
         StateListDrawable watchBg = new StateListDrawable();
         watchBg.addState(new int[]{android.R.attr.state_focused}, deoGradient(20, true));
         watchBg.addState(new int[]{}, deoGradient(20, false));
@@ -312,6 +313,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         mHeroWatch.setOnClickListener(v -> { if (mFeaturedVideo != null && !mFeaturedVideo.isContentBlocked()) mBrowsePresenter.onVideoItemClicked(mFeaturedVideo); });
         actions.addView(mHeroWatch, new LinearLayout.LayoutParams(-2, dp(40)));
         mHeroOptions = remoteButton("ⓘ Details");
+        mHeroOptions.setPadding(dp(14), 0, dp(14), 0);
         StateListDrawable detailsBg = new StateListDrawable();
         detailsBg.addState(new int[]{android.R.attr.state_focused}, deoGradient(20, true));
         detailsBg.addState(new int[]{}, pill(0xff293142, 0xff41495b, 20));
@@ -327,8 +329,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         dots.rightMargin = dp(16); dots.bottomMargin = dp(6);
         mBuntalHero.addView(mHeroDots, dots);
         // A static border is cheap to render; actual remote focus is marked on the controls.
-        GradientDrawable border = pill(Color.TRANSPARENT, 0xff8074ff, 18);
-        mBuntalHero.setForeground(border);
+        mBuntalHero.setForeground(new com.liskovsoft.smartyoutubetv2.tv.ui.widgets.DeoGradientOutline(dp(18), dp(2)));
         mBuntalHero.setVisibility(View.GONE);
         return mBuntalHero;
     }
@@ -433,10 +434,13 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
             final int index = mFeaturedItems.size();
             mFeaturedItems.add(video);
             TextView dot = remoteButton("●");
-            dot.setTextSize(13);
+            dot.setTextSize(11);
+            dot.setTextColor(new android.content.res.ColorStateList(
+                    new int[][]{new int[]{android.R.attr.state_focused}, new int[]{android.R.attr.state_selected}, new int[]{}},
+                    new int[]{Color.WHITE, 0xff8BA9FF, 0xff64748b}));
             dot.setContentDescription("Featured video " + (index + 1));
             dot.setOnClickListener(v -> showFeatured(index));
-            LinearLayout.LayoutParams dotParams = new LinearLayout.LayoutParams(dp(28), dp(32));
+            LinearLayout.LayoutParams dotParams = new LinearLayout.LayoutParams(dp(24), dp(28));
             dotParams.leftMargin = dp(3);
             mHeroDots.addView(dot, dotParams);
             dot.setSelected(index == mFeaturedIndex);

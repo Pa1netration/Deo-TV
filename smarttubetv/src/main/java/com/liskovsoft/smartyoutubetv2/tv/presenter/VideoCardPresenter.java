@@ -80,7 +80,7 @@ public class VideoCardPresenter extends LongClickPresenter {
         };
 
         cardView.setTitleLinesNum(mCinematicHome || isCardMultilineTitleEnabled ? 2 : 1);
-        cardView.setContentLinesNum(isCardMultilineSubtitleEnabled ? 2 : 1);
+        cardView.setContentLinesNum(mCinematicHome || isCardMultilineSubtitleEnabled ? 2 : 1);
         cardView.enableTextAutoScroll(isCardTextAutoScrollEnabled);
         cardView.setTextScrollSpeed(cardTextScrollSpeed);
         cardView.setFocusable(true);
@@ -96,11 +96,8 @@ public class VideoCardPresenter extends LongClickPresenter {
             TextView title = cardView.findViewById(R.id.title_text);
             if (title != null) title.setTypeface(null, android.graphics.Typeface.BOLD);
             if (VERSION.SDK_INT >= 23) {
-                android.graphics.drawable.GradientDrawable outline = new android.graphics.drawable.GradientDrawable();
                 float density = context.getResources().getDisplayMetrics().density;
-                outline.setColor(android.graphics.Color.TRANSPARENT);
-                outline.setCornerRadius(12 * density);
-                outline.setStroke(Math.max(1, Math.round(3 * density)), 0xff8074FF);
+                android.graphics.drawable.Drawable outline = new com.liskovsoft.smartyoutubetv2.tv.ui.widgets.DeoGradientOutline(12 * density, 3 * density);
                 android.graphics.drawable.StateListDrawable focus = new android.graphics.drawable.StateListDrawable();
                 focus.addState(new int[]{android.R.attr.state_focused}, outline);
                 android.graphics.drawable.GradientDrawable idle = new android.graphics.drawable.GradientDrawable();
