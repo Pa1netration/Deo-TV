@@ -27,9 +27,22 @@ keystore_digest=$(sha256sum "$TMP/cert.der" | cut -d' ' -f1)
 "$ALIGN" -f 4 deo-unsigned/Deo_TV_unsigned.apk "$TMP/aligned.apk"
 "$SIGNER" sign --ks "$TMP/deo.p12" --ks-type PKCS12 --ks-key-alias deo --ks-pass env:DEO_KEYSTORE_PASSWORD --key-pass env:DEO_KEYSTORE_PASSWORD --out "$TMP/signed.apk" "$TMP/aligned.apk"
 "$SIGNER" verify --verbose --print-certs "$TMP/signed.apk" > "$TMP/SIGNING.txt"
-actual=$(LC_ALL=C sed -nE 's/^[[:space:]]*Signer #1 certificate SHA-256 digest:[[:space:]]*//p' "$TMP/SIGNING.txt" | normalize_fingerprint)
-[[ "$actual" =~ ^[0-9a-f]{64}$ ]] || { echo 'Unable to parse APK signer SHA-256'; exit 1; }
-[[ "$actual" == "$expected" && "$actual" == "$keystore_digest" ]] || { echo 'APK certificate differs from verified keystore'; exit 1; }
+# Accept both numbered and SDK-range signer labels; check every digest.
+parse_signer_digests() {
+  LC_ALL=C sed -nE 's/^[[:space:]]*Signer[[:space:]]+(#[0-9]+|\([^)]*\))[[:space:]]+certificate SHA-256 digest:[[:space:]]*//p' "$1"
+}
+mapfile -t digests < <(parse_signer_digests "$TMP/SIGNING.txt")
+if (( ${#digests[@]} == 0 )); then
+  echo 'Unable to parse APK signer SHA-256 (no recognized signer labels)'
+  # Print labels only, never secret fingerprint values.
+  grep -i 'certificate.*digest' "$TMP/SIGNING.txt" | cut -d: -f1 || true
+  exit 1
+fi
+for digest in "${digests[@]}"; do
+  actual=$(printf '%s' "$digest" | normalize_fingerprint)
+  [[ "$actual" =~ ^[0-9a-f]{64}$ ]] || { echo 'Invalid APK signer digest format'; exit 1; }
+  [[ "$actual" == "$expected" && "$actual" == "$keystore_digest" ]] || { echo 'APK certificate differs from verified keystore'; exit 1; }
+done
 "$AAPT" dump badging "$TMP/signed.apk" | sed -n '1p' >> "$TMP/SIGNING.txt"
 grep -Fq "package: name='org.smarttube.stable'" "$TMP/SIGNING.txt"
 mkdir -p buntal-output
