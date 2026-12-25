@@ -113,17 +113,20 @@ public class AboutSettingsPresenter extends BasePresenter<Void> {
     }
 
     private void appendLinks(AppDialogPresenter settingsPresenter) {
-        OptionItem releasesOption = UiOptionItem.from(getContext().getString(R.string.releases),
-                option -> Utils.openLink(getContext(), Utils.toQrCodeLink(getContext().getString(R.string.releases_url))));
+        OptionItem releasesOption = UiOptionItem.from(getContext().getString(R.string.deo_project_builds),
+                option -> Utils.openLink(getContext(), Utils.toQrCodeLink(getContext().getString(R.string.deo_builds_url))));
 
-        OptionItem sourcesOption = UiOptionItem.from(getContext().getString(R.string.sources),
-                option -> Utils.openLink(getContext(), Utils.toQrCodeLink(getContext().getString(R.string.sources_url))));
+        OptionItem sourcesOption = UiOptionItem.from(getContext().getString(R.string.deo_project_sources),
+                option -> Utils.openLink(getContext(), Utils.toQrCodeLink(getContext().getString(R.string.deo_sources_url))));
 
         //OptionItem webSiteOption = UiOptionItem.from(getContext().getString(R.string.web_site),
         //        option -> Utils.openLink(getContext(), Utils.toQrCodeLink(getContext().getString(R.string.web_site_url))));
 
         settingsPresenter.appendSingleButton(releasesOption);
         settingsPresenter.appendSingleButton(sourcesOption);
+        settingsPresenter.appendSingleButton(UiOptionItem.from(
+                getContext().getString(R.string.deo_upstream_sources),
+                option -> Utils.openLink(getContext(), Utils.toQrCodeLink(getContext().getString(R.string.sources_url)))));
         //settingsPresenter.appendSingleButton(webSiteOption);
     }
 
@@ -139,7 +142,7 @@ public class AboutSettingsPresenter extends BasePresenter<Void> {
         }
 
         if (!donateOptions.isEmpty()) {
-            settingsPresenter.appendStringsCategory(getContext().getString(R.string.donation), donateOptions);
+            settingsPresenter.appendStringsCategory(getContext().getString(R.string.deo_upstream_donation), donateOptions);
         }
     }
 
@@ -178,7 +181,7 @@ public class AboutSettingsPresenter extends BasePresenter<Void> {
         }
 
         if (!feedbackOptions.isEmpty()) {
-            settingsPresenter.appendStringsCategory(getContext().getString(R.string.feedback), feedbackOptions);
+            settingsPresenter.appendStringsCategory(getContext().getString(R.string.deo_upstream_feedback), feedbackOptions);
         }
     }
 

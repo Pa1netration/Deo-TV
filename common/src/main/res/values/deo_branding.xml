@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="deo_project_builds">Deo TV builds</string>
+    <string name="deo_project_sources">Deo TV source repository</string>
+    <string name="deo_upstream_sources">Original project (SmartTube)</string>
+    <string name="deo_upstream_donation">Support original project</string>
+    <string name="deo_upstream_feedback">Original project community</string>
+    <string name="deo_builds_url" translatable="false">https://github.com/Pa1netration/Buntal-TV/actions</string>
+    <string name="deo_sources_url" translatable="false">https://github.com/Pa1netration/Buntal-TV</string>
+</resources>

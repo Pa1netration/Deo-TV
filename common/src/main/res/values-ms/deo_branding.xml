@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="deo_project_builds">Binaan Deo TV</string>
+    <string name="deo_project_sources">Repositori sumber Deo TV</string>
+    <string name="deo_upstream_sources">Projek asal (SmartTube)</string>
+    <string name="deo_upstream_donation">Sokong projek asal</string>
+    <string name="deo_upstream_feedback">Komuniti projek asal</string>
+</resources>
