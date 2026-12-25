@@ -75,6 +75,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
     private boolean mFocusOnContent;
     private CrashRestorer mCrashRestorer;
     private LinearLayout mBuntalTabs;
+    private FrameLayout mDeoNavSlot;
     private LinearLayout mBuntalSettings;
     private FrameLayout mBuntalHero;
     private LinearLayout mHeroDots;
@@ -216,7 +217,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         logo.setImageResource(R.drawable.deo_header_logo);
         logo.setContentDescription(getString(R.string.app_name));
         logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        header.addView(logo, new LinearLayout.LayoutParams(dp(compact ? 100 : 154), dp(46)));
+        header.addView(logo, new LinearLayout.LayoutParams(dp(compact ? 92 : 130), dp(46)));
         
         mBuntalTabs = new LinearLayout(requireContext());
         mBuntalTabs.setGravity(Gravity.CENTER_VERTICAL | Gravity.CENTER_HORIZONTAL);
@@ -226,10 +227,21 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         scroll.setHorizontalScrollBarEnabled(false);
         // Keep the navigation group centered inside its scroll area.
         scroll.setFocusable(false);
-        scroll.setClipToPadding(false);
-        scroll.setFillViewport(true);
-        scroll.addView(mBuntalTabs, new FrameLayout.LayoutParams(-2, -1, Gravity.CENTER));
-        header.addView(scroll, new LinearLayout.LayoutParams(0, -1, 1f));
+        scroll.setClipToPadding(true);
+        scroll.setClipChildren(true);
+        scroll.setFillViewport(false);
+        scroll.addView(mBuntalTabs, new FrameLayout.LayoutParams(-2, -1));
+        // Give the navigation an isolated, bounded slot. The pill wraps its tabs,
+        // not the whole slot. Overflow stays inside the scroll view.
+        mDeoNavSlot = new FrameLayout(requireContext());
+        mDeoNavSlot.setClipChildren(true);
+        mDeoNavSlot.addView(scroll, new FrameLayout.LayoutParams(-2, -1, Gravity.CENTER));
+        LinearLayout.LayoutParams navParams = new LinearLayout.LayoutParams(0, -1, 1f);
+        navParams.setMargins(dp(12), 0, dp(12), 0);
+        header.addView(mDeoNavSlot, navParams);
+        mDeoNavSlot.addOnLayoutChangeListener((v, l, t, r, b, oldL, oldT, oldR, oldB) -> {
+            if (v == mDeoNavSlot && r - l != oldR - oldL) fitDeoNavTabs();
+        });
         
         mBuntalSettings = new LinearLayout(requireContext());
         mBuntalSettings.setGravity(Gravity.CENTER_VERTICAL);
@@ -358,14 +370,14 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
             TextView tab = settings ? iconButton(res, section.getTitle()) : remoteButton(section.getTitle());
             tab.setContentDescription(section.getTitle());
             if (!settings) {
-                tab.setTextSize(compact ? 14 : 16);
-                tab.setPadding(dp(compact ? 8 : 12), 0, dp(compact ? 8 : 12), 0);
+                tab.setTextSize(14);
+                tab.setPadding(dp(6), 0, dp(6), 0);
                 Drawable icon = ContextCompat.getDrawable(requireContext(), res);
                 if (icon != null) {
                     icon = icon.mutate(); icon.setTint(Color.WHITE);
-                    icon.setBounds(0, 0, dp(19), dp(19));
+                    icon.setBounds(0, 0, dp(17), dp(17));
                     tab.setCompoundDrawables(icon, null, null, null);
-                    tab.setCompoundDrawablePadding(dp(6));
+                    tab.setCompoundDrawablePadding(dp(4));
                 }
             }
             tab.setTypeface(null, android.graphics.Typeface.BOLD);
@@ -375,11 +387,37 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
                 selectSection(indexOf(id), false);
             });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(settings ? dp(compact ? 40 : 48) : -2, dp(44));
-            lp.setMargins(dp(compact ? 2 : 4), 0, dp(compact ? 2 : 4), 0);
+            lp.setMargins(dp(2), 0, dp(2), 0);
             (settings ? mBuntalSettings : mBuntalTabs).addView(tab, lp);
             mTabViews.put(id, tab);
         }
+        fitDeoNavTabs();
         updateBuntalSelection(getSelectedHeaderId());
+    }
+
+    private void fitDeoNavTabs() {
+        if (mDeoNavSlot == null || mBuntalTabs == null || mDeoNavSlot.getWidth() <= 0) return;
+        int available = mDeoNavSlot.getWidth();
+        // Measure actual localized labels, including font scaling, rather than
+        // assuming English widths or using the physical display resolution.
+        for (int tier = 0; tier < 2; tier++) {
+            int needed = mBuntalTabs.getPaddingLeft() + mBuntalTabs.getPaddingRight();
+            for (int i = 0; i < mBuntalTabs.getChildCount(); i++) {
+                TextView tab = (TextView) mBuntalTabs.getChildAt(i);
+                tab.setTextSize(tier == 0 ? 14 : 13);
+                int pad = dp(tier == 0 ? 6 : 4);
+                tab.setPadding(pad, 0, pad, 0);
+                tab.setCompoundDrawablePadding(dp(tier == 0 ? 4 : 3));
+                LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) tab.getLayoutParams();
+                tab.measure(View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+                        View.MeasureSpec.makeMeasureSpec(dp(44), View.MeasureSpec.EXACTLY));
+                needed += tab.getMeasuredWidth() + lp.leftMargin + lp.rightMargin;
+            }
+            if (needed <= available) break;
+        }
+        // If even the compact tier cannot fit, keep full labels and let
+        // HorizontalScrollView follow D-pad focus within the reserved slot.
+        mBuntalTabs.requestLayout();
     }
 
     private void updateBuntalSelection(int id) {
@@ -818,7 +856,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         if (mHandler != null) mHandler.removeCallbacks(mRebuildTabsTask);
         clearFeatured();
         mTabViews.clear();
-        mBuntalTabs = null; mBuntalSettings = null; mBuntalHero = null; mHeroImage = null; mHeroDots = null;
+        mDeoNavSlot = null; mBuntalTabs = null; mBuntalSettings = null; mBuntalHero = null; mHeroImage = null; mHeroDots = null;
         mHeroTitle = null; mHeroAuthor = null; mHeroWatch = null; mHeroOptions = null;
         mSectionFragmentFactory.cleanup();
 
