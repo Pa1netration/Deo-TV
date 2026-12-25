@@ -27,15 +27,19 @@ keystore_digest=$(sha256sum "$TMP/cert.der" | cut -d' ' -f1)
 "$ALIGN" -f 4 deo-unsigned/Deo_TV_unsigned.apk "$TMP/aligned.apk"
 "$SIGNER" sign --ks "$TMP/deo.p12" --ks-type PKCS12 --ks-key-alias deo --ks-pass env:DEO_KEYSTORE_PASSWORD --key-pass env:DEO_KEYSTORE_PASSWORD --out "$TMP/signed.apk" "$TMP/aligned.apk"
 "$SIGNER" verify --verbose --print-certs "$TMP/signed.apk" > "$TMP/SIGNING.txt"
-# Accept both numbered and SDK-range signer labels; check every digest.
+# Match signer certificate digest field irrespective of scheme prefix.
 parse_signer_digests() {
-  LC_ALL=C sed -nE 's/^[[:space:]]*Signer[[:space:]]+(#[0-9]+|\([^)]*\))[[:space:]]+certificate SHA-256 digest:[[:space:]]*//p' "$1"
+  LC_ALL=C awk 'tolower($0) !~ /source[[:space:]]+stamp/ && tolower($0) ~ /^[[:space:]]*([[:alnum:]._-]+[[:space:]]+)*signer([[:space:]:#(]|$).*certificate[[:space:]]+sha-256[[:space:]]+digest[[:space:]]*:/ {
+    line=$0
+    sub(/^.*[Dd][Ii][Gg][Ee][Ss][Tt][[:space:]]*:[[:space:]]*/, "", line)
+    print line
+  }' "$1"
 }
 mapfile -t digests < <(parse_signer_digests "$TMP/SIGNING.txt")
 if (( ${#digests[@]} == 0 )); then
   echo 'Unable to parse APK signer SHA-256 (no recognized signer labels)'
   # Print labels only, never secret fingerprint values.
-  grep -i 'certificate.*digest' "$TMP/SIGNING.txt" | cut -d: -f1 || true
+  sed -nE 's/(.*[Dd][Ii][Gg][Ee][Ss][Tt][[:space:]]*:).*/\1 [redacted]/p' "$TMP/SIGNING.txt" || true
   exit 1
 fi
 for digest in "${digests[@]}"; do
