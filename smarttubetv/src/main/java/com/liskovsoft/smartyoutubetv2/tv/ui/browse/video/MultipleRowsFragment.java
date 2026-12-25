@@ -153,8 +153,8 @@ public abstract class MultipleRowsFragment extends RowsSupportFragment implement
                         Presenter.ViewHolder holder = super.onCreateViewHolder(parent);
                         android.widget.TextView title = holder.view.findViewById(androidx.leanback.R.id.row_header);
                         if (title != null) {
-                            title.setTextColor(android.graphics.Color.WHITE);
-                            title.setTextSize(22);
+                            title.setTextColor(0xffaab4c7);
+                            title.setTextSize(18);
                             title.setTypeface(null, android.graphics.Typeface.BOLD);
                         }
                         return holder;

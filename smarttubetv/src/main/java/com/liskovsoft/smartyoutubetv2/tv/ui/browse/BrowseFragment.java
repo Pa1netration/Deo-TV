@@ -138,9 +138,9 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         LinearLayout screen = new LinearLayout(requireContext());
         screen.setOrientation(LinearLayout.VERTICAL);
         screen.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{0xff101b2a, 0xff0d111d, 0xff17152a}));
+                new int[]{0xff102338, 0xff0b0e19, 0xff19152d}));
         screen.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
-        screen.addView(createBuntalHeader(), new LinearLayout.LayoutParams(-1, dp(68)));
+        screen.addView(createBuntalHeader(), new LinearLayout.LayoutParams(-1, dp(76)));
         // Build Featured only when an eligible video arrives, not during first layout.
         mReportedHomeContent = false;
         scheduleBuntalTabs();
@@ -209,15 +209,15 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         LinearLayout header = new LinearLayout(requireContext());
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(dp(18), dp(6), dp(18), dp(6));
-        header.setBackground(pill(0xff101522, 0, 0));
+        header.setPadding(dp(28), dp(10), dp(28), dp(10));
+        header.setBackgroundColor(Color.TRANSPARENT);
         boolean compact = getResources().getConfiguration().screenWidthDp < 850;
         ImageView logo = new ImageView(requireContext());
-        logo.setImageResource(R.drawable.buntal_launch_mark);
+        logo.setImageResource(R.drawable.deo_header_logo);
         logo.setContentDescription(getString(R.string.app_name));
         logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        header.addView(logo, new LinearLayout.LayoutParams(dp(compact ? 100 : 148), dp(44)));
-        addHeaderDivider(header, compact ? 6 : 12);
+        header.addView(logo, new LinearLayout.LayoutParams(dp(compact ? 100 : 154), dp(46)));
+        
         mBuntalTabs = new LinearLayout(requireContext());
         mBuntalTabs.setGravity(Gravity.CENTER_VERTICAL | Gravity.CENTER_HORIZONTAL);
         mBuntalTabs.setPadding(dp(4), dp(4), dp(4), dp(4));
@@ -227,12 +227,13 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         scroll.setFillViewport(true);
         scroll.setFocusable(false);
         scroll.setClipToPadding(false);
-        scroll.addView(mBuntalTabs, new FrameLayout.LayoutParams(-2, -1));
+        scroll.setFillViewport(false);
+        scroll.addView(mBuntalTabs, new FrameLayout.LayoutParams(-2, -1, Gravity.CENTER));
         header.addView(scroll, new LinearLayout.LayoutParams(0, -1, 1f));
-        addHeaderDivider(header, compact ? 8 : 16);
+        
         mBuntalSettings = new LinearLayout(requireContext());
         mBuntalSettings.setGravity(Gravity.CENTER_VERTICAL);
-        header.addView(mBuntalSettings, new LinearLayout.LayoutParams(-2, -1));
+        
         TextView search = iconButton(android.R.drawable.ic_menu_search, "Search");
         search.setOnClickListener(v -> SearchPresenter.instance(requireContext()).startSearch(null));
         search.setOnLongClickListener(v -> { SearchPresenter.instance(requireContext()).startVoice(); return true; });
@@ -244,6 +245,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         LinearLayout.LayoutParams voiceParams = new LinearLayout.LayoutParams(dp(compact ? 40 : 48), dp(44));
         voiceParams.leftMargin = dp(compact ? 5 : 10);
         header.addView(voice, voiceParams);
+        header.addView(mBuntalSettings, new LinearLayout.LayoutParams(-2, -1));
         TextView profile = iconButton(R.drawable.browse_title_account, "Account");
         profile.setOnClickListener(v -> AccountSelectionPresenter.instance(requireContext()).nextAccountOrDialog());
         LinearLayout.LayoutParams profileParams = new LinearLayout.LayoutParams(dp(compact ? 40 : 48), dp(44));
@@ -262,7 +264,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
 
     private View createFeaturedPanel() {
         mBuntalHero = new FrameLayout(requireContext());
-        mBuntalHero.setBackground(pill(0xff111827, 0, 14));
+        mBuntalHero.setBackground(pill(0xff111827, 0, 18));
         mBuntalHero.setClipToOutline(true);
         mHeroImage = new ImageView(requireContext());
         mHeroImage.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -273,10 +275,10 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         mBuntalHero.addView(backdrop, new FrameLayout.LayoutParams(-1, -1));
         View scrim = new View(requireContext());
         scrim.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{0xff101522, 0xee101522, 0x88101522, 0x00101522}));
+                new int[]{0xff101522, 0xf2101522, 0x66101522, 0x00101522}));
         mBuntalHero.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
         LinearLayout overlay = new LinearLayout(requireContext());
-        overlay.setPadding(dp(24), dp(10), dp(24), dp(10));
+        overlay.setPadding(dp(28), dp(14), dp(28), dp(14));
         overlay.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout copy = new LinearLayout(requireContext());
         copy.setOrientation(LinearLayout.VERTICAL);
@@ -290,16 +292,18 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         label.setPadding(dp(10), dp(3), dp(10), dp(3));
         copy.addView(label, new LinearLayout.LayoutParams(-2, -2));
         mHeroTitle = new TextView(requireContext());
-        mHeroTitle.setTextColor(Color.WHITE); mHeroTitle.setTextSize(27);
+        mHeroTitle.setTextColor(Color.WHITE); mHeroTitle.setTextSize(25);
         mHeroTitle.setTypeface(null, android.graphics.Typeface.BOLD);
         mHeroTitle.setMaxLines(2); mHeroTitle.setEllipsize(TextUtils.TruncateAt.END);
-        copy.addView(mHeroTitle);
+        LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(-1, -2);
+        titleParams.topMargin = dp(8);
+        copy.addView(mHeroTitle, titleParams);
         mHeroAuthor = new TextView(requireContext());
         mHeroAuthor.setTextColor(0xffdddddd); mHeroAuthor.setSingleLine(true); mHeroAuthor.setTextSize(14);
         copy.addView(mHeroAuthor);
         LinearLayout actions = new LinearLayout(requireContext());
         LinearLayout.LayoutParams actionsParams = new LinearLayout.LayoutParams(-2, -2);
-        actionsParams.topMargin = dp(5);
+        actionsParams.topMargin = dp(12);
         mHeroWatch = remoteButton("▶ Watch Now");
         StateListDrawable watchBg = new StateListDrawable();
         watchBg.addState(new int[]{android.R.attr.state_focused}, deoGradient(20, true));
@@ -308,17 +312,22 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         mHeroWatch.setOnClickListener(v -> { if (mFeaturedVideo != null && !mFeaturedVideo.isContentBlocked()) mBrowsePresenter.onVideoItemClicked(mFeaturedVideo); });
         actions.addView(mHeroWatch, new LinearLayout.LayoutParams(-2, dp(40)));
         mHeroOptions = remoteButton("ⓘ Details");
+        StateListDrawable detailsBg = new StateListDrawable();
+        detailsBg.addState(new int[]{android.R.attr.state_focused}, deoGradient(20, true));
+        detailsBg.addState(new int[]{}, pill(0xff293142, 0xff41495b, 20));
+        mHeroOptions.setBackground(detailsBg);
         mHeroOptions.setOnClickListener(v -> { if (mFeaturedVideo != null && !mFeaturedVideo.isContentBlocked()) mBrowsePresenter.onVideoItemLongClicked(mFeaturedVideo); });
         LinearLayout.LayoutParams opt = new LinearLayout.LayoutParams(-2, dp(40)); opt.leftMargin=dp(8);
         actions.addView(mHeroOptions, opt); copy.addView(actions, actionsParams);
         mBuntalHero.addView(overlay, new FrameLayout.LayoutParams(-1, -1));
         mHeroDots = new LinearLayout(requireContext());
         mHeroDots.setGravity(Gravity.CENTER);
+        mHeroDots.setBackground(pill(0xdd101b2b, 0, 16));
         FrameLayout.LayoutParams dots = new FrameLayout.LayoutParams(-2, dp(32), Gravity.BOTTOM | Gravity.RIGHT);
         dots.rightMargin = dp(16); dots.bottomMargin = dp(6);
         mBuntalHero.addView(mHeroDots, dots);
         // A static border is cheap to render; actual remote focus is marked on the controls.
-        GradientDrawable border = pill(Color.TRANSPARENT, 0xff6D63F6, 14);
+        GradientDrawable border = pill(Color.TRANSPARENT, 0xff8074ff, 18);
         mBuntalHero.setForeground(border);
         mBuntalHero.setVisibility(View.GONE);
         return mBuntalHero;
@@ -365,7 +374,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
                 selectSection(indexOf(id), false);
             });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(settings ? dp(compact ? 40 : 48) : -2, dp(44));
-            lp.setMargins(dp(compact ? 4 : 8), 0, dp(compact ? 4 : 8), 0);
+            lp.setMargins(dp(compact ? 2 : 4), 0, dp(compact ? 2 : 4), 0);
             (settings ? mBuntalSettings : mBuntalTabs).addView(tab, lp);
             mTabViews.put(id, tab);
         }
@@ -427,15 +436,15 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
             dot.setTextSize(13);
             dot.setContentDescription("Featured video " + (index + 1));
             dot.setOnClickListener(v -> showFeatured(index));
-            LinearLayout.LayoutParams dotParams = new LinearLayout.LayoutParams(dp(36), dp(32));
+            LinearLayout.LayoutParams dotParams = new LinearLayout.LayoutParams(dp(28), dp(32));
             dotParams.leftMargin = dp(3);
             mHeroDots.addView(dot, dotParams);
             dot.setSelected(index == mFeaturedIndex);
         }
         if (mFeaturedVideo == null && !mFeaturedItems.isEmpty()) showFeatured(0);
         if (mFeaturedVideo != null && mSectionFragmentFactory.getCurrentFragment() instanceof MultipleRowsFragment) {
-            int height = Math.max(168, Math.min(260, (int)(getResources().getConfiguration().screenHeightDp * .40f)));
-            ((MultipleRowsFragment) mSectionFragmentFactory.getCurrentFragment()).setFeaturedPanel(mBuntalHero, dp(height), dp(20), dp(8));
+            int height = Math.max(190, Math.min(340, (int)(getResources().getConfiguration().screenHeightDp * .47f)));
+            ((MultipleRowsFragment) mSectionFragmentFactory.getCurrentFragment()).setFeaturedPanel(mBuntalHero, dp(height), dp(28), dp(14));
         }
     }
 

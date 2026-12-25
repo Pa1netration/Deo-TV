@@ -100,10 +100,14 @@ public class VideoCardPresenter extends LongClickPresenter {
                 float density = context.getResources().getDisplayMetrics().density;
                 outline.setColor(android.graphics.Color.TRANSPARENT);
                 outline.setCornerRadius(12 * density);
-                outline.setStroke(Math.max(1, Math.round(2 * density)), 0xff8BA9FF);
+                outline.setStroke(Math.max(1, Math.round(3 * density)), 0xff8074FF);
                 android.graphics.drawable.StateListDrawable focus = new android.graphics.drawable.StateListDrawable();
                 focus.addState(new int[]{android.R.attr.state_focused}, outline);
-                focus.addState(new int[]{}, new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
+                android.graphics.drawable.GradientDrawable idle = new android.graphics.drawable.GradientDrawable();
+                idle.setColor(android.graphics.Color.TRANSPARENT);
+                idle.setCornerRadius(12 * density);
+                idle.setStroke(Math.max(1, Math.round(density)), 0xff343c50);
+                focus.addState(new int[]{}, idle);
                 cardView.setForeground(focus);
             }
         }
@@ -112,7 +116,7 @@ public class VideoCardPresenter extends LongClickPresenter {
     }
 
     private void updateCardBackgroundColor(ComplexImageCardView view, boolean selected) {
-        int backgroundColor = mCinematicHome ? (selected ? 0xff29364B : 0xff171E2B) : selected ? mSelectedBackgroundColor : mDefaultBackgroundColor;
+        int backgroundColor = mCinematicHome ? (selected ? 0xff25334B : 0xff191F2D) : selected ? mSelectedBackgroundColor : mDefaultBackgroundColor;
         int textColor = mCinematicHome ? android.graphics.Color.WHITE : selected ? mSelectedTextColor : mDefaultTextColor;
 
         // Both background colors should be set because the view's
@@ -131,7 +135,7 @@ public class VideoCardPresenter extends LongClickPresenter {
         }
         TextView contentText = view.findViewById(R.id.content_text);
         if (contentText != null) {
-            contentText.setTextColor(mCinematicHome ? 0xffbbbbbb : textColor);
+            contentText.setTextColor(mCinematicHome ? 0xffaab4c7 : textColor);
         }
     }
 
