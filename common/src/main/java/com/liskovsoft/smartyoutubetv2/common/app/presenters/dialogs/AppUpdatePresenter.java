@@ -49,6 +49,13 @@ public class AppUpdatePresenter extends BasePresenter<Void> implements AppUpdate
     }
 
     public void start(boolean forceCheck) {
+        if ("org.deotv.stable".equals(getContext().getPackageName())) {
+            if (forceCheck) {
+                MessageHelpers.showMessage(getContext(), "Deo TV: https://github.com/Pa1netration/Deo-TV/releases");
+            }
+            onFinish();
+            return;
+        }
         mIsForceCheck = forceCheck;
 
         if (forceCheck) {

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5 — Package migration candidate
+- Stable application ID changed to org.deotv.stable; version code 2499.
+- Search authority and signed APK identity checks aligned.
+- Existing signing key retained; fresh app data required.
+- Upstream Firebase crash reporting and upstream update checks disabled for Deo stable.
+- Device and Android build verification pending.
+
 ## 1.4.1 — Stable (2026-12-25)
 - Adaptive navigation spacing for Malay and English.
 - Final regression: 17/17 checks reported passed on MECOOL KM2.
