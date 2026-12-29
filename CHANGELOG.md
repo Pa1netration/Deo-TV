@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6 — Namespace migration candidate
+- First-party common and TV namespaces relocated to org.deotv.common and org.deotv.tv in the CI build tree.
+- Retained application ID, signing, persisted preference identity and worker compatibility.
+- No intended playback or UI behavior changes. Android build and device verification pending.
+
 ## 1.5 — Package migration candidate
 - Stable application ID changed to org.deotv.stable; version code 2499.
 - Search authority and signed APK identity checks aligned.

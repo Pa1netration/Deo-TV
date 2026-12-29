@@ -33,6 +33,7 @@ for f in SharedModules/core_settings.gradle SharedModules/constants.gradle Media
 bash safety-tests/run.sh
 bash safety-tests/run-shorts.sh
 bash safety-tests/run-rc.sh
+python3 "$ROOT/migrate-deo-namespace.py" --workspace "$WORK/source"
 bash gradlew :smarttubetv:assembleStstableRelease --no-daemon --stacktrace
 shopt -s nullglob
 apks=(smarttubetv/build/outputs/apk/ststable/release/*_universal.apk)
