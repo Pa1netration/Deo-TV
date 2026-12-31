@@ -48,9 +48,12 @@ for digest in "${digests[@]}"; do
   [[ "$actual" == "$expected" && "$actual" == "$keystore_digest" ]] || { echo 'APK certificate differs from verified keystore'; exit 1; }
 done
 "$AAPT" dump badging "$TMP/signed.apk" | sed -n '1p' >> "$TMP/SIGNING.txt"
-grep -Fq "package: name='org.deotv.stable' versionCode='2500' versionName='1.6'" "$TMP/SIGNING.txt"
+version=$(python3 deo-update/version.py)
+read -r code name <<< "$version"
+grep -Fq "package: name='org.deotv.stable' versionCode='$code' versionName='$name'" "$TMP/SIGNING.txt"
+APK="Deo_TV_${name}_release_universal.apk"
 mkdir -p buntal-output
-cp "$TMP/signed.apk" buntal-output/Deo_TV_1.6_release_universal.apk
+cp "$TMP/signed.apk" "buntal-output/$APK"
 cp "$TMP/SIGNING.txt" buntal-output/SIGNING.txt
-(cd buntal-output && sha256sum Deo_TV_1.6_release_universal.apk > SHA256.txt)
+(cd buntal-output && sha256sum "$APK" > SHA256.txt)
 echo 'Release APK signature and application ID verified.'

@@ -50,7 +50,9 @@ public class AboutSettingsPresenter extends BasePresenter<Void> {
 
         appendUpdateChangelogButton(settingsPresenter);
 
-        appendUpdateSource(settingsPresenter);
+        if (!"org.deotv.stable".equals(getContext().getPackageName())) {
+            appendUpdateSource(settingsPresenter);
+        }
 
         appendInstallBridge(settingsPresenter);
 

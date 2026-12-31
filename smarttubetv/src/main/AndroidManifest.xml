@@ -17,6 +17,7 @@
 
     <uses-permission android:name="${applicationId}.ACCESS_VIDEO_DATA" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- DIAL discovery (SSDP multicast) -->
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
@@ -61,6 +62,13 @@
         tools:node="merge"
         tools:replace="android:theme,android:allowBackup"
         tools:ignore="GoogleAppIndexingWarning,LockedOrientationActivity,UnusedAttribute,DiscouragedApi">
+
+        <provider android:name="com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.DeoUpdateFileProvider"
+            android:authorities="${applicationId}.deo-updates"
+            android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/deo_update_paths" />
+        </provider>
 
         <!-- Lazy WorkManager init. See MainApplication#getWorkManagerConfiguration -->
         <provider

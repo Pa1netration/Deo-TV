@@ -2,7 +2,7 @@
   <img src="smarttubetv/src/main/res/drawable-xhdpi/buntal_launch_mark.png" alt="Deo TV" width="320" />
   <h1>Deo TV</h1>
   <p>A cinematic, remote-first video experience for Android TV and TV boxes.</p>
-  <p><strong>1.6 Namespace Migration Candidate</strong> · Based on SmartTube 33.01 · Open source</p>
+  <p><strong>1.7 Independent Update System</strong> · Based on SmartTube 33.01 · Open source</p>
   <p><a href="#features">Features</a> · <a href="#build">Build</a> · <a href="#limitations-and-privacy">Limitations</a> · <a href="#credits-and-license">Credits</a></p>
 </div>
 
@@ -41,7 +41,7 @@ Up/Down switching applies when the full player controls are hidden. Auto-next ru
 
 ## Build
 
-The manual **Build Deo TV signed release APK** workflow builds the pinned upstream source and runs the existing tests before signing. Configure the repository signing secrets with `bash setup-deo-signing.sh` on a trusted local device first. Run `gh workflow run build-deo.yml --ref main`. Download the `Deo-TV-build-result` artifact from the successful run. It contains `Deo_TV_1.6_release_universal.apk`, `SHA256.txt`, `SIGNING.txt` and `build.log`. A failed run does not publish an unsigned APK.
+The manual **Build Deo TV signed release APK** workflow builds the pinned upstream source and runs the existing tests before signing. Configure the repository signing secrets with `bash setup-deo-signing.sh` on a trusted local device first. Run `gh workflow run build-deo.yml --ref main`. Download the `Deo-TV-build-result` artifact from the successful run. It contains `Deo_TV_1.7_release_universal.apk`, `SHA256.txt`, `SIGNING.txt` and `build.log`. A failed run does not publish an unsigned APK.
 
 For local Linux builds, use JDK 17, Android SDK and accepted licenses; run `bash build-buntal.sh` to produce an intermediate APK. The signing step requires the same private key and credentials. Keep keys outside the repository.
 
@@ -58,11 +58,11 @@ The RC audio/resume suite (`safety-tests/run-rc.sh`) is also run by the build sc
 ### Build identity and updates
 
 - Current Android application ID for the stable flavor: `org.deotv.stable`.
-- Current Android version name: `1.6`; version code: `2500`.
+- Current Android version name: `1.7`; version code: `2501`.
 - The workflow requires a persistent signing key and verifies the certificate fingerprint before publishing a signed release APK. Upgrades require the same application ID and signing key and a compatible version code. Increase versionCode for each future release.
 - Version 1.6 relocates first-party Java/Kotlin namespaces in the CI build tree after existing safety tests. The repository keeps original source paths for overlay and test compatibility; legacy preference keys and scheduled-worker classes remain.
 - Version 1.5 is a separate Android package; keep 1.4.1 installed until migration is validated. Local data does not transfer automatically. Upstream Firebase crash reporting is not configured for Deo stable.
-- A dedicated Deo TV in-app update channel has not been established. Use trusted builds from this repository; do not install upstream SmartTube updates as Deo TV updates.
+- Deo TV 1.7 checks the independent public distribution repository Pa1netration/Deo-TV-Releases. Publishing requires a scoped DEO_RELEASE_TOKEN secret; never include credentials in the APK.
 - Keep signing keys and credentials private. Never commit `keystore.properties` or signing keys.
 
 ## Limitations and privacy
@@ -88,4 +88,4 @@ Report issues in this repository (if Issues are enabled). Include the device mod
 
 ## Stable releases
 
-Signed APKs and checksums are available from [GitHub Releases](https://github.com/Pa1netration/Deo-TV/releases). Access requires repository permission. Verify SHA-256 before installation.
+Signed APKs and checksums are available after successful publication at [Deo TV Releases](https://github.com/Pa1netration/Deo-TV-Releases/releases). Development repository remains private. Android installation requires user approval.

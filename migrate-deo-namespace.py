@@ -31,7 +31,10 @@ def main():
     a = parser.parse_args()
     root = a.workspace.resolve()
     gradle = (root/'smarttubetv/build.gradle').read_text()
-    for token in ('applicationId "org.deotv.stable"', 'versionCode 2500', 'versionName "1.6"'):
+    codes = re.findall(r'(?m)^\s*versionCode\s+(\d+)\s*$', gradle)
+    names = re.findall(r'(?m)^\s*versionName\s+"[0-9]+(?:\.[0-9]+){1,3}"\s*$', gradle)
+    if len(codes) != 1 or len(names) != 1 or int(codes[0]) < 2501: fail('invalid Deo release version')
+    for token in ('applicationId "org.deotv.stable"',):
         if gradle.count(token) != 1: fail('unexpected Gradle baseline: ' + token)
     oldb, newb = OLD.encode(), NEW.encode()
     planned = {}

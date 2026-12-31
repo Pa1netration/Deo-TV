@@ -3,6 +3,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: deo-release-build
+  cancel-in-progress: false
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -28,3 +31,8 @@ jobs:
           name: Deo-TV-build-result
           path: buntal-output/
           if-no-files-found: error
+      - name: Publish verified Deo TV release
+        if: success() && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.DEO_RELEASE_TOKEN }}
+        run: python3 deo-update/publish.py

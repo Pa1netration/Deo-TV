@@ -50,9 +50,7 @@ public class AppUpdatePresenter extends BasePresenter<Void> implements AppUpdate
 
     public void start(boolean forceCheck) {
         if ("org.deotv.stable".equals(getContext().getPackageName())) {
-            if (forceCheck) {
-                MessageHelpers.showMessage(getContext(), "Deo TV: https://github.com/Pa1netration/Deo-TV/releases");
-            }
+            checkDeoUpdate(forceCheck);
             onFinish();
             return;
         }
@@ -64,6 +62,98 @@ public class AppUpdatePresenter extends BasePresenter<Void> implements AppUpdate
         } else {
             mUpdateChecker.checkForUpdates(mUpdateManifestUrls);
         }
+    }
+
+    // The existing startup/manual entry points both use the independent Deo channel.
+    private static final java.util.concurrent.ExecutorService DEO_IO = java.util.concurrent.Executors.newSingleThreadExecutor();
+    private static final java.util.concurrent.atomic.AtomicBoolean DEO_BUSY = new java.util.concurrent.atomic.AtomicBoolean();
+    private static long sLastDeoCheck;
+    private DeoUpdateClient.Release mDeoRelease;
+
+    private void checkDeoUpdate(boolean force) {
+        Context context = getContext();
+        if (context == null || (!force && !mUpdateChecker.isUpdateCheckEnabled())) return;
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (!force && sLastDeoCheck != 0 && now - sLastDeoCheck < 6 * 60 * 60 * 1000L) return;
+        if (!DEO_BUSY.compareAndSet(false,true)) {
+            if (force) MessageHelpers.showMessage(context, "Deo TV: update task already running");
+            return;
+        }
+        Context app = context.getApplicationContext();
+        if (force) MessageHelpers.showMessage(context, "Deo TV: checking for updates...");
+        android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
+        DEO_IO.execute(() -> {
+            try {
+                DeoUpdateClient.Release release = DeoUpdateClient.check();
+                boolean newer = release.code > DeoUpdateClient.installedCode(app);
+                main.post(() -> {
+                    DEO_BUSY.set(false);
+                    sLastDeoCheck = android.os.SystemClock.elapsedRealtime();
+                    Context current = getContext();
+                    if (current == null) return;
+                    if (!newer) {
+                        if (force) MessageHelpers.showMessage(current, R.string.update_not_found);
+                        return;
+                    }
+                    mDeoRelease = release;
+                    List<String> changes = new ArrayList<>();
+                    for (String line : release.notes.split("\\n")) {
+                        if (!line.trim().isEmpty() && changes.size() < 30) changes.add(line);
+                    }
+                    if (changes.isEmpty()) changes.add("Deo TV " + release.name);
+                    if (force || GeneralData.instance(current).isOldUpdateNotificationsEnabled()) {
+                        showUpdateDialog(release.name, changes, release.url);
+                    } else {
+                        pinUpdateSection(release.name, changes, release.url);
+                    }
+                });
+            } catch (Exception error) {
+                main.post(() -> {
+                    DEO_BUSY.set(false);
+                    if (force && getContext()!=null) MessageHelpers.showMessage(getContext(), "Deo TV: update check failed. Try again later.");
+                });
+            }
+        });
+    }
+
+    private void installSelected(List<String> changelog, String apkPath) {
+        Context context = getContext();
+        if (context == null) return;
+        if (!"org.deotv.stable".equals(context.getPackageName())) {
+            GeneralData.instance(context).setChangelog(changelog);
+            mUpdateChecker.installUpdate();
+            return;
+        }
+        DeoUpdateClient.Release release = mDeoRelease;
+        if (release == null || !release.url.equals(apkPath)) {
+            MessageHelpers.showMessage(context, "Deo TV: check for updates again"); return;
+        }
+        if (!DEO_BUSY.compareAndSet(false,true)) {
+            MessageHelpers.showMessage(context, "Deo TV: update task already running"); return;
+        }
+        Context app = context.getApplicationContext();
+        MessageHelpers.showMessage(context, "Deo TV: downloading and verifying update...");
+        android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
+        DEO_IO.execute(() -> {
+            try {
+                java.io.File apk = DeoUpdateClient.download(app, release);
+                main.post(() -> {
+                    DEO_BUSY.set(false);
+                    Context current = getContext();
+                    if (current == null || !Utils.isAppInForegroundFixed() || getViewManager().isPlayerInForeground()) return;
+                    try {
+                        DeoUpdateClient.install(current, apk);
+                    } catch (Exception e) {
+                        MessageHelpers.showMessage(current, "Deo TV: Android installer unavailable or installation not permitted");
+                    }
+                });
+            } catch (Exception e) {
+                main.post(() -> {
+                    DEO_BUSY.set(false);
+                    if (getContext()!=null) MessageHelpers.showMessage(getContext(), "Deo TV: download or verification failed. No APK installed.");
+                });
+            }
+        });
     }
 
     @Override
@@ -102,8 +192,7 @@ public class AppUpdatePresenter extends BasePresenter<Void> implements AppUpdate
 
         mSettingsPresenter.appendSingleButton(
                 UiOptionItem.from(getContext().getString(R.string.install_update), optionItem -> {
-                    GeneralData.instance(getContext()).setChangelog(changelog);
-                    mUpdateChecker.installUpdate();
+                    installSelected(changelog, apkPath);
                 }, false));
         mSettingsPresenter.appendStringsCategory(getContext().getString(R.string.update_changelog), createChangelogOptions(changelog));
         //mSettingsPresenter.appendSingleSwitch(UiOptionItem.from(getContext().getString(R.string.show_again), optionItem -> {
@@ -123,8 +212,7 @@ public class AppUpdatePresenter extends BasePresenter<Void> implements AppUpdate
         BrowsePresenter.instance(getContext()).pinItem(getContext().getString(R.string.update_found), R.drawable.action_info, new ErrorFragmentData() {
             @Override
             public void onAction() {
-                GeneralData.instance(getContext()).setChangelog(changelog);
-                mUpdateChecker.installUpdate();
+                installSelected(changelog, apkPath);
             }
 
             @Override

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.7 — Independent update system
+- Manual and startup update checks use independent Deo releases.
+- Verify APK size, SHA-256, package, version and installed signing certificate.
+- Publish verified main-branch releases automatically; reject same or lower version codes.
+- Android device testing pending.
+
 ## 1.6 — Namespace migration candidate
 - First-party common and TV namespaces relocated to org.deotv.common and org.deotv.tv in the CI build tree.
 - Retained application ID, signing, persisted preference identity and worker compatibility.
