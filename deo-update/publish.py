@@ -3,7 +3,7 @@
 import hashlib,json,os,re,subprocess,sys
 from pathlib import Path
 from version import read_version
-REPO='Pa1netration/Deo-TV-Releases'
+REPO='Pa1netration/Deo-TV'
 ID='org.deotv.stable'
 
 def gh(*args):
@@ -17,13 +17,17 @@ def release_codes(raw):
         for r in page:
             if r['draft'] or r['prerelease']: continue
             m=re.fullmatch(r'build-(\d+)',r['tag_name'])
-            if not m: raise ValueError('Unexpected release tag in dedicated distribution repository')
+            if not m:
+                if r['tag_name'].startswith('build-'): raise ValueError('Invalid Deo build tag')
+                continue  # Legacy manual releases are not updater releases.
             result.append(int(m[1]))
     return result
 
 def main():
     if os.environ.get('GITHUB_REF')!='refs/heads/main': raise ValueError('Publish only from main')
-    if not os.environ.get('GH_TOKEN'): raise ValueError('Missing DEO_RELEASE_TOKEN secret')
+    if os.environ.get('GITHUB_REPOSITORY','').lower()!=REPO.lower(): raise ValueError('Unexpected workflow repository')
+    if not re.fullmatch(r'[0-9a-f]{40}',os.environ.get('GITHUB_SHA','')): raise ValueError('Missing workflow commit SHA')
+    if not os.environ.get('GH_TOKEN'): raise ValueError('Missing workflow GITHUB_TOKEN')
     code,name=read_version(); out=Path('buntal-output')
     apk=out/f'Deo_TV_{name}_release_universal.apk'; signing=out/'SIGNING.txt'; sha_file=out/'SHA256.txt'
     size=apk.stat().st_size
@@ -51,7 +55,7 @@ def main():
     metadata={'schema':1,'package':ID,'versionCode':code,'versionName':name,'size':size,'sha256':digest,'notes':notes}
     meta=out/'update.json'; meta.write_text(json.dumps(metadata,ensure_ascii=False,indent=2)+'\n')
     # gh release create uploads assets to a draft before publishing. No token enters the APK.
-    subprocess.run(['gh','release','create',tag,str(apk),str(sha_file),str(signing),str(meta),'LICENSE','--repo',REPO,'--title',f'Deo TV {name}','--notes',notes,'--latest'],check=True)
+    subprocess.run(['gh','release','create',tag,str(apk),str(sha_file),str(signing),str(meta),'LICENSE','--repo',REPO,'--target',os.environ['GITHUB_SHA'],'--title',f'Deo TV {name}','--notes',notes,'--latest'],check=True)
     print(f'Published {REPO} {tag}')
 if __name__=='__main__':
     try: main()

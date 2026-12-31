@@ -2,7 +2,7 @@ name: Build Deo TV signed release APK
 on:
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: deo-release-build
   cancel-in-progress: false
@@ -32,7 +32,7 @@ jobs:
           path: buntal-output/
           if-no-files-found: error
       - name: Publish verified Deo TV release
-        if: success() && github.ref == 'refs/heads/main'
+        if: success() && github.ref == 'refs/heads/main' && github.repository == 'Pa1netration/Deo-TV'
         env:
-          GH_TOKEN: ${{ secrets.DEO_RELEASE_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: python3 deo-update/publish.py

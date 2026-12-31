@@ -18,7 +18,7 @@ import java.util.TreeSet;
 /** Independent update transport. No account tokens or signing keys are stored here. */
 final class DeoUpdateClient {
     private static final String ID = "org.deotv.stable";
-    private static final String BASE = "https://github.com/Pa1netration/Deo-TV-Releases/releases/";
+    private static final String BASE = "https://github.com/Pa1netration/Deo-TV/releases/";
     private static final long MAX_APK = 300L * 1024 * 1024;
     static final class Release {
         final int code; final String name, sha, notes, url; final long size;

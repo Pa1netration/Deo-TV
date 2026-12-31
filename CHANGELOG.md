@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.7.1 — Public repository updater
+- Publish and download updates from the main public repository.
+- Use workflow GITHUB_TOKEN instead of a personal publishing token.
+- Preserve APK identity, signature and checksum verification.
+
 ## 1.7 — Independent update system
 - Manual and startup update checks use independent Deo releases.
 - Verify APK size, SHA-256, package, version and installed signing certificate.

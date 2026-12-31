@@ -17,7 +17,7 @@ class PublisherTests(unittest.TestCase):
     def call(self,codes=(),private=False,ref='refs/heads/main'):
         pages=json.dumps([{'tag_name':f'build-{n}','draft':False,'prerelease':False} for n in codes])
         repo=json.dumps({'full_name':publish.REPO,'private':private,'archived':False})
-        with patch.dict(os.environ,{'GITHUB_REF':ref,'GH_TOKEN':'fixture'}), patch.object(publish,'gh',side_effect=[repo,pages]),patch.object(publish.subprocess,'run') as run:
+        with patch.dict(os.environ,{'GITHUB_REF':ref,'GH_TOKEN':'fixture','GITHUB_REPOSITORY':publish.REPO,'GITHUB_SHA':'a'*40}), patch.object(publish,'gh',side_effect=[repo,pages]),patch.object(publish.subprocess,'run') as run:
             publish.main(); return run
     def test_first(self):
         run=self.call(); run.assert_called_once(); meta=json.loads(Path('buntal-output/update.json').read_text()); self.assertEqual(meta['versionCode'],2501); self.assertEqual(meta['sha256'],hashlib.sha256(self.apk.read_bytes()).hexdigest())
@@ -32,6 +32,10 @@ class PublisherTests(unittest.TestCase):
     def test_branch(self): self.assertRaises(ValueError,self.call,ref='refs/heads/test')
     def test_pages(self):
         self.assertEqual(publish.release_codes('[{"tag_name":"build-2500","draft":false,"prerelease":false}][{"tag_name":"build-2501","draft":false,"prerelease":false}]'),[2500,2501])
+    def test_legacy_release(self):
+        self.assertEqual(publish.release_codes('[{"tag_name":"v1.4.1","draft":false,"prerelease":false},{"tag_name":"build-2501","draft":false,"prerelease":false}]'),[2501])
+    def test_invalid_build_tag(self):
+        self.assertRaises(ValueError,publish.release_codes,'[{"tag_name":"build-invalid","draft":false,"prerelease":false}]')
     def test_future_version(self):
         self.gradle.write_text('versionCode 2502\nversionName "1.7.1"\napplicationId "org.deotv.stable"\n'); self.assertEqual(read_version(),(2502,'1.7.1'))
     def test_duplicate_code(self):
