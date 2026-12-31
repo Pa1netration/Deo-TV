@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.2 — In-app update verification
+- Minimal version increment to validate automatic publishing and in-app installation from 1.7.1.
+- Existing package, signing, security checks and application behavior unchanged.
+
 ## 1.7.1 — Public repository updater
 - Publish and download updates from the main public repository.
 - Use workflow GITHUB_TOKEN instead of a personal publishing token.
