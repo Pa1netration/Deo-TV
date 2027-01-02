@@ -148,7 +148,9 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
                     getContext().getString(R.string.clear_search_history),
                     () -> {
                         MediaServiceManager.instance().clearSearchHistory();
-                        getView().clearSearchTags();
+                        if (getView() != null) {
+                            getView().clearSearchTags();
+                        }
                         settingsPresenter.closeDialog();
                     });
         }));
@@ -206,6 +208,7 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
                             Log.e(TAG, "loadSearchData error: %s", error.getMessage());
                             if (getView() != null) {
                                 getView().showProgressBar(false);
+                                MessageHelpers.showMessage(getContext(), R.string.deo_search_error);
                             }
                         },
                         () -> {
@@ -337,6 +340,7 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
         appendFilterByTypeCategory(settingsPresenter);
         appendFilterByFeatureCategory(settingsPresenter);
         appendSortByCategory(settingsPresenter);
+        appendClearSearchHistoryButton(settingsPresenter);
 
         settingsPresenter.showDialog(getContext().getString(R.string.settings_search));
     }

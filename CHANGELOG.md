@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.5 — Aurora UX 2.0 / Simple Search
+- High-contrast search field and distinct text focus.
+- Direct clear-history action in search settings, with existing confirmation.
+- Only auto-focus actual video results; show a localized search error.
+- Preserve search filters, voice, Safety Engine, Kids Mode and playback. Android TV testing pending.
+
 ## 1.8.4 — Aurora UX 2.0 / Simple Settings
 - Nine primary Settings tiles; five existing technical categories under Advanced.
 - Restore icons alongside all four primary navigation labels, with adaptive sizing and bounded scrolling.

@@ -42,7 +42,7 @@
             android:layout_marginStart="@dimen/lb_search_bar_items_margin_start"
             android:layout_marginTop="@dimen/lb_search_bar_inner_margin_top"
             android:layout_marginBottom="@dimen/lb_search_bar_inner_margin_bottom"
-            android:background="@drawable/buntal_search_field"
+            android:background="@drawable/deo_search_field"
             >
 
         <ImageView
@@ -78,7 +78,8 @@
                     android:textColorHint="@color/lb_search_bar_hint"
                     android:textCursorDrawable="@drawable/search_bar_cursor"
                     android:hint="@string/lb_search_bar_hint"
-                    android:textSize="20sp"/>
+                    android:textSize="20sp"
+                    android:layout_marginEnd="12dp"/>
     </RelativeLayout>
 
     <!-- NOTE: You need to create different icon sizes to overcome icon oversize bug -->
@@ -91,6 +92,7 @@
         android:layout_toStartOf="@+id/lb_search_bar_search_orb"
         android:focusable="true"
         android:focusableInTouchMode="false"
+        android:contentDescription="@string/settings_search"
         app:searchOrbIcon="@drawable/search_bar_settings_orb"
         app:searchOrbColor="@color/buntal_search_orb"
         app:searchOrbBrightColor="@color/buntal_search_orb_bright"
@@ -104,6 +106,7 @@
         android:layout_centerVertical="true"
         android:layout_marginEnd="@dimen/search_bar_right_items_margin"
         android:layout_alignParentEnd="true"
+        android:contentDescription="@string/action_search"
         android:focusable="true"
         android:focusableInTouchMode="false"
         app:searchOrbColor="@color/buntal_search_orb"

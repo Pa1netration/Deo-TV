@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="lb_search_bar_text">#FFFFFFFF</color>
+    <color name="lb_search_bar_text_speech_mode">#FFFFFFFF</color>
+    <color name="lb_search_bar_hint">#FFB8C5D9</color>
+    <color name="lb_search_bar_hint_speech_mode">#FFCFD9EA</color>
+    <integer name="lb_search_bar_text_mode_background_alpha">255</integer>
+    <integer name="lb_search_bar_speech_mode_background_alpha">255</integer>
+    <string name="lb_search_bar_hint">Search videos or channels</string>
+</resources>

@@ -206,10 +206,10 @@ public class SearchTagsFragment extends SearchTagsFragmentBase {
     @Override
     protected void focusOnResults() {
         if (mSearchData.isFocusOnResultsEnabled() && !TextUtils.isEmpty(mNewQuery)) {
-            super.focusOnResults();
-            if (getRowsSupportFragment() != null) {
-                // Move selection to the videos (second row)
-                getRowsSupportFragment().setSelectedPosition(findResultsIndex());
+            int index = findResultsIndex();
+            if (index >= 0 && getRowsSupportFragment() != null) {
+                super.focusOnResults();
+                getRowsSupportFragment().setSelectedPosition(index);
             }
         }
     }
@@ -221,11 +221,15 @@ public class SearchTagsFragment extends SearchTagsFragmentBase {
         ObjectAdapter rows = getResultsAdapter();
 
         int index = -1;
+        if (rows == null) {
+            return index;
+        }
 
         for (int i = 0; i < rows.size(); i++) {
             Object row = rows.get(i);
             if (row instanceof ListRow &&
-                ((ListRow) row).getAdapter() instanceof VideoGroupObjectAdapter) {
+                ((ListRow) row).getAdapter() instanceof VideoGroupObjectAdapter &&
+                ((ListRow) row).getAdapter().size() > 0) {
                 index = i;
                 break;
             }

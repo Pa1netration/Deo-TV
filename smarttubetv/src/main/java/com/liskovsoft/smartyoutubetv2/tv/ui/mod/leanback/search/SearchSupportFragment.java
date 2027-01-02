@@ -348,6 +348,10 @@ public class SearchSupportFragment extends Fragment {
         mSearchTextEditor = mSearchBar.findViewById(R.id.lb_search_text_editor);
         mSearchTextEditor.setSelectAllOnFocus(true); // Select all on focus (easy clear previous search)
         mSearchTextEditor.setOnFocusChangeListener((v, focused) -> {
+            View searchField = mSearchBar.findViewById(R.id.lb_search_bar_items);
+            if (searchField != null) {
+                searchField.setActivated(focused);
+            }
             Log.d(TAG, "on search field focused");
 
             // User clicked on tag and tries to edit search query
