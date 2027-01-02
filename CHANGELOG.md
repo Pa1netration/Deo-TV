@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.8.14 — Mobile Shorts & Gesture Controls
+
+- Mobile Shorts: swipe down next, swipe up previous, tap play/pause, hold to open original controls.
+- Hide remote hints and previous/next buttons on mobile Shorts; keep Back visible during playback.
+- Reuse guarded Shorts group navigation; retain TV, Safety Engine, preload and autoplay.
+- Retain original video surface and aspect ratio. Android build/device acceptance pending.
+
 ## 1.8.13.2 — Mobile Player Minimal Enhancement
 
 - Restore original player surface, subtitles and controls; remove custom bottom panel.

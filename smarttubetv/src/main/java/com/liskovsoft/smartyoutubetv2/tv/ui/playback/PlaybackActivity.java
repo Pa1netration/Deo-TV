@@ -41,6 +41,11 @@ public class PlaybackActivity extends LeanbackActivity {
     private boolean gamepadTriggerPressed = false;
     private PlaybackFragment mPlaybackFragment;
     private MobilePlaybackControls mobileControls;
+    private boolean shortTouchCaptured;
+    private boolean shortTouchCancelled;
+    private float shortTouchX, shortTouchY;
+    private long shortTouchTime;
+    private Object shortTouchVideo;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -101,11 +106,44 @@ public class PlaybackActivity extends LeanbackActivity {
 
     @Override
     public boolean dispatchTouchEvent(MotionEvent event) {
+        if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            shortTouchCaptured = mPlaybackFragment != null && mPlaybackFragment.canHandleMobileShortGesture()
+                    && !isMobileBackTouch(event);
+            shortTouchCancelled = false;
+            if (shortTouchCaptured) {
+                shortTouchX = event.getX();
+                shortTouchY = event.getY();
+                shortTouchTime = event.getEventTime();
+                shortTouchVideo = mPlaybackFragment.getVideo();
+            }
+        }
+        if (shortTouchCaptured) {
+            int action = event.getActionMasked();
+            if (event.getPointerCount() != 1 || action == MotionEvent.ACTION_POINTER_DOWN) shortTouchCancelled = true;
+            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                shortTouchCaptured = false;
+                if (action == MotionEvent.ACTION_UP && !shortTouchCancelled && mPlaybackFragment != null &&
+                        shortTouchVideo == mPlaybackFragment.getVideo()) {
+                    float density = getResources().getDisplayMetrics().density;
+                    mPlaybackFragment.handleMobileShortGesture(MobileShortGesture.classify(
+                            (event.getX() - shortTouchX) / density, (event.getY() - shortTouchY) / density,
+                            event.getEventTime() - shortTouchTime));
+                }
+                shortTouchVideo = null;
+            }
+            return true;
+        }
         if (mPlaybackFragment != null) {
             mPlaybackFragment.onDispatchTouchEvent(event);
         }
 
         return super.dispatchTouchEvent(event);
+    }
+
+    private boolean isMobileBackTouch(MotionEvent event) {
+        if (mobileControls == null || mobileControls.getVisibility() != View.VISIBLE) return false;
+        android.graphics.Rect bounds = new android.graphics.Rect();
+        return mobileControls.getGlobalVisibleRect(bounds) && bounds.contains((int) event.getRawX(), (int) event.getRawY());
     }
 
     @Override

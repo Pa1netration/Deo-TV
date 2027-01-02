@@ -14,7 +14,7 @@ final class MobilePlaybackControls extends ImageButton {
     private final Runnable tick = new Runnable() {
         @Override public void run() {
             if (!running) return;
-            setVisibility(!activity.isInPipMode() && player.isControlsShown() ? VISIBLE : GONE);
+            setVisibility(!activity.isInPipMode() && (player.isControlsShown() || player.isMobileShorts() && player.canHandleMobileShortGesture()) ? VISIBLE : GONE);
             postDelayed(this, 100);
         }
     };

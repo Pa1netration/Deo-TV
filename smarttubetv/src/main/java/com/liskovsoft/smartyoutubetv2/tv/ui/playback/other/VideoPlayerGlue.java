@@ -357,6 +357,26 @@ public class VideoPlayerGlue extends MaxControlsVideoPlayerGlue<PlayerAdapter> i
                 });
     }
 
+    @Override
+    public void setVideo(com.liskovsoft.smartyoutubetv2.common.app.models.data.Video video) {
+        super.setVideo(video);
+        if (com.liskovsoft.smartyoutubetv2.tv.ui.adaptive.AdaptiveDeviceDetector.detect(getContext()) ==
+                com.liskovsoft.smartyoutubetv2.tv.ui.adaptive.AdaptiveDevicePolicy.Mode.TV || getControlsRow() == null) return;
+        boolean shorts = video != null && (video.belongsToShorts() || video.belongsToShortsGroup());
+        if (shorts) {
+            removePrimaryAction(mSkipPreviousAction);
+            removePrimaryAction(mSkipNextAction);
+        } else {
+            int position = mPlayerTweaksData.isPlayerButtonEnabled(PlayerTweaksData.PLAYER_BUTTON_PLAY_PAUSE) ? 1 : 0;
+            if (mPlayerTweaksData.isPlayerButtonEnabled(PlayerTweaksData.PLAYER_BUTTON_PREVIOUS)) {
+                addPrimaryAction(mSkipPreviousAction, position++);
+            }
+            if (mPlayerTweaksData.isPlayerButtonEnabled(PlayerTweaksData.PLAYER_BUTTON_NEXT)) {
+                addPrimaryAction(mSkipNextAction, position);
+            }
+        }
+    }
+
     public void setNextTitle(CharSequence title) {
         mSkipNextAction.setLabel1(title != null ? title : getContext().getString(R.string.lb_playback_controls_skip_next));
         invalidateUi(mSkipNextAction);

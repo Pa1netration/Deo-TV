@@ -66,6 +66,10 @@ public final class BuntalShortsHud extends FrameLayout {
         hint(mRemote, "↩", R.string.buntal_shorts_back);
     }
 
+    public void setMobile(boolean mobile) {
+        mRemote.setVisibility(mobile ? GONE : VISIBLE);
+    }
+
     public boolean updateGutters(View root, View surface) {
         if (surface.getHeight() <= surface.getWidth() || surface.getWidth() <= 0 ||
                 surface.getRotation() != 0 || Math.abs(surface.getScaleX()) != 1f || surface.getScaleY() != 1f ||

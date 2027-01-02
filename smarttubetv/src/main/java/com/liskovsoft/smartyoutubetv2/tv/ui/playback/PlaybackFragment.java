@@ -179,6 +179,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         ProgressBarManager.setup(getProgressBarManager(), (ViewGroup) root);
 
         mBuntalShortsHud = new BuntalShortsHud(root.getContext());
+        mBuntalShortsHud.setMobile(isMobilePlayer());
         ViewGroup parent = (ViewGroup) root;
         View controls = root.findViewById(R.id.playback_controls_dock);
         int index = parent.indexOfChild(controls);
@@ -325,6 +326,32 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
     private boolean isMobilePlayer() {
         return getContext() != null && com.liskovsoft.smartyoutubetv2.tv.ui.adaptive.AdaptiveDeviceDetector.detect(getContext())
                 != com.liskovsoft.smartyoutubetv2.tv.ui.adaptive.AdaptiveDevicePolicy.Mode.TV;
+    }
+
+    public boolean isMobileShorts() {
+        return isMobilePlayer() && isBuntalShorts(getVideo());
+    }
+
+    public boolean canHandleMobileShortGesture() {
+        Video video = getVideo();
+        return isMobileShorts() && mBuntalShortsResumed && isEngineInitialized() &&
+                !isEngineBlocked() && !isInPIPMode() && !isOverlayShown() &&
+                video != null && !video.isContentBlocked() && !video.isLive &&
+                getContext() != null && !com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter.instance(getContext()).isDialogShown();
+    }
+
+    public void handleMobileShortGesture(int action) {
+        if (!canHandleMobileShortGesture()) return;
+        if (action == MobileShortGesture.TAP) {
+            setPlayWhenReady(!getPlayWhenReady());
+        } else if (action == MobileShortGesture.CONTROLS) {
+            showControlsOverlay(true);
+        } else if ((action == MobileShortGesture.NEXT || action == MobileShortGesture.PREVIOUS) &&
+                !GeneralData.instance(getContext()).isChildModeEnabled()) {
+            com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers.VideoLoaderController loader =
+                    mPlaybackPresenter.getController(com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers.VideoLoaderController.class);
+            if (loader != null) loader.skipBuntalShort(action == MobileShortGesture.NEXT);
+        }
     }
 
     public void onDispatchKeyEvent(KeyEvent event) {
@@ -572,6 +599,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         OnActionClickedListener playerActionListener = new PlayerActionListener();
         mPlayerGlue = new VideoPlayerGlue(getContext(), playerAdapter, playerActionListener); // NOTE: possible context memory leak
         mPlayerGlue.setHost(new SurfacePlaybackFragmentGlueHost(this));
+        if (isMobilePlayer()) mPlayerGlue.setVideo(getVideo());
         mPlayerGlue.setSeekEnabled(true);
         // Static sabr timeline doesn't know the live stream state. Ask the controller when needed (like dash does)
         mPlayerGlue.setLiveStateProvider(mExoPlayerController);
