@@ -374,9 +374,16 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
             tab.setContentDescription(section.getTitle());
             if (!settings) {
                 tab.setTextSize(15);
-                tab.setPadding(dp(12), 0, dp(12), 0);
+                tab.setPadding(dp(8), 0, dp(8), 0);
                 tab.setMinWidth(dp(64));
-                tab.setCompoundDrawables(null, null, null, null);
+                Drawable icon = ContextCompat.getDrawable(requireContext(), res);
+                if (icon != null) {
+                    icon = icon.mutate();
+                    icon.setTint(Color.WHITE);
+                    icon.setBounds(0, 0, dp(18), dp(18));
+                    tab.setCompoundDrawablesRelative(icon, null, null, null);
+                    tab.setCompoundDrawablePadding(dp(4));
+                }
                 tab.setEllipsize(null);
                 StateListDrawable navBg = new StateListDrawable();
                 navBg.addState(new int[]{android.R.attr.state_focused}, pill(0xff374b79, Color.WHITE, 20));
@@ -409,9 +416,16 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
             for (int i = 0; i < mBuntalTabs.getChildCount(); i++) {
                 TextView tab = (TextView) mBuntalTabs.getChildAt(i);
                 tab.setTextSize(tier == 0 ? 15 : 14);
-                int pad = dp(tier == 0 ? 12 : 6);
+                int pad = dp(tier == 0 ? 8 : 4);
                 tab.setPadding(pad, 0, pad, 0);
-                tab.setCompoundDrawablePadding(0);
+                Drawable icon = tab.getCompoundDrawablesRelative()[0];
+                if (icon != null) {
+                    int size = dp(tier == 0 ? 18 : 16);
+                    icon.setBounds(0, 0, size, size);
+                    // Reapply bounds before measuring so TextView updates drawable width.
+                    tab.setCompoundDrawablesRelative(icon, null, null, null);
+                }
+                tab.setCompoundDrawablePadding(dp(tier == 0 ? 4 : 3));
                 LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) tab.getLayoutParams();
                 tab.measure(View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
                         View.MeasureSpec.makeMeasureSpec(dp(48), View.MeasureSpec.EXACTLY));

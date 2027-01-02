@@ -1,0 +1,1 @@
+Use on your existing local 1.8.4 checkout. Run --check then apply. Already-restored navigation matching the diagnostic snapshot is preserved. Existing settings and updater guards remain. No version bump. Full repository and Android build were not available for testing.

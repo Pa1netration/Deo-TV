@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.4 — Aurora UX 2.0 / Simple Settings
+- Nine primary Settings tiles; five existing technical categories under Advanced.
+- Restore icons alongside all four primary navigation labels, with adaptive sizing and bounded scrolling.
+- Keep account shortcut, existing Settings password gate and About update routes.
+- No intended changes to Safety Engine, playback, preloading or saved preferences. Android TV testing pending.
+
 ## 1.8.3 — Aurora UX 2.0 / Simple Shorts Experience
 - Rolling preload of up to three verified upcoming Shorts (DASH audio/video prefixes; single worker, bounded cache, best effort).
 - Compact portrait Shorts information panel without duplicate branding.
