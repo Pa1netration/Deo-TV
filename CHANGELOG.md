@@ -1,3 +1,9 @@
+# Deo TV 1.8.20.3 - Aurora Visual Refinement
+
+- Mobile navigation gradient pill, drawer separators, outlined settings cards, resume card surfaces and duration overlay from real metadata.
+- Mobile search field styling. Preserve original search history and safety actions.
+- Centered dialogs and TV layouts unchanged by design. Runtime validation pending.
+
 # Deo TV 1.8.20.2 - Aurora Centered Dialog
 
 - Center opt-in mobile panels with rounded corners, dim background and close icon.

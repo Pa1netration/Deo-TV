@@ -515,10 +515,18 @@ public class SearchSupportFragment extends Fragment {
                 RelativeLayout.LayoutParams fp = (RelativeLayout.LayoutParams) field.getLayoutParams();
                 fp.setMarginStart(gap); fp.setMarginEnd(gap); field.setLayoutParams(fp);
             }
+            android.graphics.drawable.GradientDrawable mobileField = new android.graphics.drawable.GradientDrawable();
+            mobileField.setColor(0xff141a28);
+            mobileField.setCornerRadius(Math.round(24 * getResources().getDisplayMetrics().density));
+            mobileField.setStroke(Math.max(1, gap / 4), 0xff45405d);
+            field.setBackground(mobileField);
             mSearchTextEditor.setTextSize(16);
+            mSearchTextEditor.setTextColor(0xfff1f2f8);
+            mSearchTextEditor.setHintTextColor(0xffa1a9ba);
             ImageButton clear = new ImageButton(field.getContext());
             clear.setId(View.generateViewId());
-            clear.setImageResource(android.R.drawable.ic_menu_close_clear_cancel);
+            clear.setImageResource(com.liskovsoft.smartyoutubetv2.tv.R.drawable.deo_polish_close);
+            clear.setColorFilter(0xffa1a9ba);
             clear.setContentDescription(getString(com.liskovsoft.smartyoutubetv2.tv.R.string.deo_mobile_search_clear));
             TypedValue background = new TypedValue();
             if (field.getContext().getTheme().resolveAttribute(android.R.attr.selectableItemBackground, background, true))
