@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.8.11 — Aurora Adaptive UX 3.0 / Mobile Navigation
+- Native-density mobile shell with hamburger menu, bottom navigation, localized page labels and Android Back behavior.
+- Preserve selected page and menu state on activity recreation.
+- Module pages are placeholders; actual content continues through the existing authenticated splash. TV launcher, signing and updater unchanged.
+
 ## 1.8.10 — Aurora Adaptive UX 3.0 / Universal Device Detection & Architecture
 - Make Leanback optional and route the standard Android launcher using television mode, Leanback, television feature, touchscreen and smallest screen width.
 - Keep original TV Leanback launcher and deep-link activity; phone/tablet entry uses native-density preview and forwards to existing authenticated splash.

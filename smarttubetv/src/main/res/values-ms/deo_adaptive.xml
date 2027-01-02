@@ -5,4 +5,17 @@
     <string name="deo_adaptive_tablet">Mod tablet dikesan</string>
     <string name="deo_adaptive_preview">Adaptive UI sedang dibangunkan. Teruskan ke antara muka TV sedia ada untuk menggunakan Deo TV. Feed dan kawalan pemain mobile akan ditambah dalam keluaran seterusnya.</string>
     <string name="deo_adaptive_open_legacy">Buka antara muka TV sedia ada</string>
+    <string name="deo_nav_home">Utama</string>
+    <string name="deo_nav_shorts">Shorts</string>
+    <string name="deo_nav_kids">Kanak-kanak</string>
+    <string name="deo_nav_history">Sejarah</string>
+    <string name="deo_nav_search">Carian</string>
+    <string name="deo_nav_account">Akaun</string>
+    <string name="deo_nav_settings">Tetapan</string>
+    <string name="deo_nav_update">Kemas kini</string>
+    <string name="deo_nav_about">Perihal</string>
+    <string name="deo_nav_menu">Menu</string>
+    <string name="deo_nav_close">Tutup menu</string>
+    <string name="deo_nav_pending">Modul mobile ini belum disambungkan. Buka antara muka TV sedia ada untuk menggunakan fungsi sebenar.</string>
+    <string name="deo_nav_about_text">Deo TV Universal 1.8.11 — Pratonton navigasi mobile.</string>
 </resources>

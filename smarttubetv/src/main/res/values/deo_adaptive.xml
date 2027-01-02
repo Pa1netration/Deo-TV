@@ -5,4 +5,17 @@
     <string name="deo_adaptive_tablet">Tablet mode detected</string>
     <string name="deo_adaptive_preview">Adaptive UI is under development. Continue to the existing TV interface to use Deo TV. Mobile feeds and playback controls will be added in later releases.</string>
     <string name="deo_adaptive_open_legacy">Open existing TV interface</string>
+    <string name="deo_nav_home">Home</string>
+    <string name="deo_nav_shorts">Shorts</string>
+    <string name="deo_nav_kids">Kids</string>
+    <string name="deo_nav_history">History</string>
+    <string name="deo_nav_search">Search</string>
+    <string name="deo_nav_account">Account</string>
+    <string name="deo_nav_settings">Settings</string>
+    <string name="deo_nav_update">Updates</string>
+    <string name="deo_nav_about">About</string>
+    <string name="deo_nav_menu">Menu</string>
+    <string name="deo_nav_close">Close menu</string>
+    <string name="deo_nav_pending">This mobile module is not connected yet. Open the existing TV interface to use the actual features.</string>
+    <string name="deo_nav_about_text">Deo TV Universal 1.8.11 — Mobile navigation preview.</string>
 </resources>
