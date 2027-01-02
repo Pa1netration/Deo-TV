@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.8.20 — Aurora Adaptive UX 3.0 Final UI Polish
+
+- Mobile header logo and icon actions, icon navigation, rounded thumbnails, violet progress and compact settings rows.
+- Two or more columns for the Shorts feed with portrait thumbnails; preserve player and content policy.
+- Suppress duplicate section headings and Settings refresh action.
+- 90/90 regression checks reported on 1.8.18 in phase 1.8.19 (no separate APK). New Android build and runtime checks pending.
+
 ## 1.8.18 — Adaptive Performance Optimization
 
 - Reuse mobile feed card children across binds and recycling; reset images and metadata when recycled or blocked.

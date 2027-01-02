@@ -58,7 +58,7 @@ import java.util.Map;
 
 /** Native mobile BrowseView; all content requests go through the existing authenticated presenter. */
 public final class MobileBrowseActivity extends LeanbackActivity implements BrowseView {
-    private static final int BG = 0xff0b0e19, PANEL = 0xff192233, ACCENT = 0xffb9adff, MUTED = 0xffb9c1d3;
+    private static final int BG = 0xff0e1018, PANEL = 0xff191c28, ACCENT = 0xffc4b5fd, MUTED = 0xffaeb3c5;
     private static final int TITLE = 0, CARD = 1, RESUME = 2, MORE = 3, ACTION = 4;
     private final List<BrowseSection> sections = new ArrayList<>();
     private final Map<Integer, Row> groups = new LinkedHashMap<>();
@@ -77,7 +77,7 @@ public final class MobileBrowseActivity extends LeanbackActivity implements Brow
     private FeedAdapter adapter;
     private ProgressBar progress;
     private TextView heading;
-    private Button menuButton;
+    private Button menuButton, refreshButton;
 
     private static final class Row {
         VideoGroup group;
@@ -184,8 +184,10 @@ public final class MobileBrowseActivity extends LeanbackActivity implements Brow
     private int columns() {
         int width = feedWidthPx > 0 ? Math.round(feedWidthPx / getResources().getDisplayMetrics().density)
                 : getResources().getConfiguration().screenWidthDp;
-        return MobileGridPolicy.columns(width);
+        return isShortsSection() ? Math.max(2, MobileGridPolicy.columns(width)) : MobileGridPolicy.columns(width);
     }
+    private boolean isShortsSection() { return selected != null && selected.getId() == MediaGroup.TYPE_SHORTS; }
+    private boolean isSettingsSection() { return selected != null && selected.getId() == MediaGroup.TYPE_SETTINGS; }
     private void updateFeedGeometry() {
         if (destroyed || feed == null || grid == null || adapter == null) return;
         int width = feed.getWidth() - feed.getPaddingLeft() - feed.getPaddingRight();
@@ -220,6 +222,30 @@ public final class MobileBrowseActivity extends LeanbackActivity implements Brow
         b.setPadding(dp(10), dp(4), dp(10), dp(4)); styleButton(b, false);
         b.setOnClickListener(v -> action.run()); return b;
     }
+    private void putIcon(Button b, int res, boolean top, boolean only) {
+        android.graphics.drawable.Drawable icon = getDrawable(res);
+        if (icon == null) return;
+        icon = icon.mutate(); icon.setTintList(b.getTextColors());
+        icon.setBounds(0, 0, dp(24), dp(24));
+        if (top) b.setCompoundDrawables(null, icon, null, null);
+        else b.setCompoundDrawablesRelative(icon, null, null, null);
+        b.setCompoundDrawablePadding(dp(8));
+        if (only) { b.setContentDescription(b.getText()); b.setText(""); b.setPadding(dp(12), dp(12), dp(12), dp(12)); }
+    }
+    private Button iconButton(String name, int res, Runnable action) {
+        Button b = button(name, action); putIcon(b, res, false, true); return b;
+    }
+    private int sectionIcon(int id) {
+        if (id == MediaGroup.TYPE_HOME) return R.drawable.deo_polish_home;
+        if (id == MediaGroup.TYPE_SHORTS) return R.drawable.deo_polish_shorts;
+        if (id == MediaGroup.TYPE_HISTORY) return R.drawable.deo_polish_history;
+        if (id == MediaGroup.TYPE_SETTINGS) return R.drawable.deo_polish_settings;
+        if (id == MediaGroup.TYPE_KIDS_HOME) return R.drawable.deo_polish_kids;
+        return R.drawable.deo_polish_menu;
+    }
+    private Button drawerButton(String name, int res, Runnable action) {
+        Button b = button(name, action); putIcon(b, res, false, false); return b;
+    }
     private int drawerWidth() {
         return Math.min(dp(320), Math.round(getResources().getDisplayMetrics().widthPixels * 0.85f));
     }
@@ -232,16 +258,18 @@ public final class MobileBrowseActivity extends LeanbackActivity implements Brow
         LinearLayout root = vertical(); root.setBackgroundColor(BG); root.setFitsSystemWindows(true);
         LinearLayout top = new LinearLayout(this); top.setGravity(Gravity.CENTER_VERTICAL); top.setBackgroundColor(PANEL);
         top.setPadding(dp(4), 0, dp(4), 0);
-        menuButton = button("☰", () -> setMenu(!menuOpen)); top.addView(menuButton, new LinearLayout.LayoutParams(dp(48), dp(56)));
-        TextView brand = label("Deo TV", 20, Color.WHITE); brand.setTypeface(null, Typeface.BOLD);
+        menuButton = iconButton(getString(R.string.deo_nav_menu), R.drawable.deo_polish_menu, () -> setMenu(!menuOpen)); top.addView(menuButton, new LinearLayout.LayoutParams(dp(48), dp(56)));
+        ImageView logo = new ImageView(this); logo.setImageResource(R.mipmap.app_icon); logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        top.addView(logo, new LinearLayout.LayoutParams(dp(30), dp(30)));
+        TextView brand = label("Deo TV", 18, Color.WHITE); brand.setPadding(dp(6),0,0,0); brand.setSingleLine(true); brand.setEllipsize(TextUtils.TruncateAt.END); brand.setTypeface(null, Typeface.BOLD);
         top.addView(brand, new LinearLayout.LayoutParams(0, -2, 1));
-        if (!childMode()) top.addView(button(getString(R.string.deo_nav_search), this::openSearch));
-        top.addView(button(getString(R.string.deo_nav_account), () -> guarded(() -> AccountSelectionPresenter.instance(this).nextAccountOrDialog())));
+        if (!childMode()) top.addView(iconButton(getString(R.string.deo_nav_search), R.drawable.deo_polish_search, this::openSearch), new LinearLayout.LayoutParams(dp(48),dp(48)));
+        top.addView(iconButton(getString(R.string.deo_nav_account), R.drawable.deo_polish_account, () -> guarded(() -> AccountSelectionPresenter.instance(this).nextAccountOrDialog())), new LinearLayout.LayoutParams(dp(48),dp(48)));
         root.addView(top, new LinearLayout.LayoutParams(-1,-2));
         LinearLayout bar = new LinearLayout(this); bar.setGravity(Gravity.CENTER_VERTICAL);
         heading = label(getString(R.string.deo_nav_home), 21, Color.WHITE); heading.setPadding(dp(12),0,0,0);
         bar.addView(heading, new LinearLayout.LayoutParams(0,-2,1));
-        bar.addView(button(getString(R.string.deo_feed_refresh), this::refresh)); root.addView(bar);
+        refreshButton = iconButton(getString(R.string.deo_feed_refresh), R.drawable.deo_polish_refresh, this::refresh); bar.addView(refreshButton, new LinearLayout.LayoutParams(dp(48),dp(48))); root.addView(bar);
         progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal); progress.setIndeterminate(true); progress.setVisibility(View.GONE);
         root.addView(progress, new LinearLayout.LayoutParams(-1,dp(4)));
         body = new FrameLayout(this); root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
@@ -294,7 +322,7 @@ public final class MobileBrowseActivity extends LeanbackActivity implements Brow
     }
     private void setMenu(boolean open) {
         menuOpen = open && !locked();
-        menuButton.setText(menuOpen ? "×" : "☰");
+        putIcon(menuButton, menuOpen ? R.drawable.deo_polish_close : R.drawable.deo_polish_menu, false, true);
         menuButton.setContentDescription(getString(menuOpen ? R.string.deo_nav_close : R.string.deo_nav_menu));
         feed.setImportantForAccessibility(menuOpen ? View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS : View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
         menuOverlay.setVisibility(menuOpen ? View.VISIBLE : View.GONE);
@@ -306,22 +334,22 @@ public final class MobileBrowseActivity extends LeanbackActivity implements Brow
         if (locked()) return;
         quick(MediaGroup.TYPE_HOME, R.string.deo_nav_home); quick(MediaGroup.TYPE_SHORTS,R.string.deo_nav_shorts); quick(MediaGroup.TYPE_HISTORY,R.string.deo_nav_history);
         Button m = button(getString(R.string.deo_nav_menu), () -> setMenu(!menuOpen)); m.setTextSize(12);
-        styleButton(m, menuOpen); nav.addView(m,new LinearLayout.LayoutParams(0,dp(48),1));
+        styleButton(m, menuOpen); putIcon(m,R.drawable.deo_polish_menu,true,false); nav.addView(m,new LinearLayout.LayoutParams(0,dp(60),1));
         for (BrowseSection s : sections) {
             if (!permittedSection(s)) continue;
             // Keep the original Settings section (including its guarded settings items) if present.
-            drawerItem(button(s.getTitle(), () -> choose(s.getId())), selected != null && selected.getId()==s.getId());
+            drawerItem(drawerButton(s.getTitle(), sectionIcon(s.getId()), () -> choose(s.getId())), selected != null && selected.getId()==s.getId());
         }
-        if (!childMode()) drawerItem(button(getString(R.string.deo_nav_search), this::openSearch), false);
-        drawerItem(button(getString(R.string.deo_nav_account), () -> guarded(() -> AccountSelectionPresenter.instance(this).nextAccountOrDialog())), false);
-        if (find(MediaGroup.TYPE_SETTINGS)<0) drawerItem(button(getString(R.string.deo_nav_settings), () -> guardedSettings(() -> GeneralSettingsPresenter.instance(this).show())), false);
-        drawerItem(button(getString(R.string.deo_nav_update), () -> guardedSettings(() -> AboutSettingsPresenter.instance(this).showUpdates())), false);
-        drawerItem(button(getString(R.string.deo_nav_about), () -> guardedSettings(() -> AboutSettingsPresenter.instance(this).show())), false);
+        if (!childMode()) drawerItem(drawerButton(getString(R.string.deo_nav_search), R.drawable.deo_polish_search, this::openSearch), false);
+        drawerItem(drawerButton(getString(R.string.deo_nav_account), R.drawable.deo_polish_account, () -> guarded(() -> AccountSelectionPresenter.instance(this).nextAccountOrDialog())), false);
+        if (find(MediaGroup.TYPE_SETTINGS)<0) drawerItem(drawerButton(getString(R.string.deo_nav_settings), R.drawable.deo_polish_settings, () -> guardedSettings(() -> GeneralSettingsPresenter.instance(this).show())), false);
+        drawerItem(drawerButton(getString(R.string.deo_nav_update), R.drawable.deo_polish_update, () -> guardedSettings(() -> AboutSettingsPresenter.instance(this).showUpdates())), false);
+        drawerItem(drawerButton(getString(R.string.deo_nav_about), R.drawable.deo_polish_info, () -> guardedSettings(() -> AboutSettingsPresenter.instance(this).show())), false);
     }
     private void quick(int id,int name) {
         Button b=button(getString(name), () -> choose(id)); b.setTextSize(12);
         styleButton(b, selected!=null && selected.getId()==id && !menuOpen);
-        b.setEnabled(find(id)>=0 && permittedSection(sections.get(find(id)))); nav.addView(b,new LinearLayout.LayoutParams(0,dp(48),1));
+        b.setEnabled(find(id)>=0 && permittedSection(sections.get(find(id)))); putIcon(b,sectionIcon(id),true,false); nav.addView(b,new LinearLayout.LayoutParams(0,dp(60),1));
     }
     private int find(int id) { for(int i=0;i<sections.size();i++) if(sections.get(i).getId()==id) return i; return -1; }
     private void choose(int id) { if (!locked() && liveView()) {int index=find(id); if(index>=0 && permittedSection(sections.get(index))) selectSection(index,true);} }
@@ -347,7 +375,7 @@ public final class MobileBrowseActivity extends LeanbackActivity implements Brow
             if (!permittedSection(next)) {selected=null;clearFeed();rebuild();return;}
         }
         if(selected==next && presenter.getCurrentSection()==next) {setMenu(false);return;}
-        selected=next; clearFeed(); heading.setText(next.getTitle()); setMenu(false); rebuild(); feed.scrollToPosition(0);
+        selected=next; clearFeed(); heading.setText(next.getTitle()); refreshButton.setVisibility(isSettingsSection()?View.GONE:View.VISIBLE); grid.setSpanCount(columns()); setMenu(false); rebuild(); feed.scrollToPosition(0);
         presenter.onSectionFocused(next.getId());
         if(next.getData() instanceof ErrorFragmentData) showError((ErrorFragmentData)next.getData());
     }
@@ -412,7 +440,7 @@ public final class MobileBrowseActivity extends LeanbackActivity implements Brow
     }
     private void appendRow(Row row, boolean resume) {
         boolean has=false;for(Video v:row.videos)if(allowed(v)){has=true;break;} if(!has)return;
-        if(!TextUtils.isEmpty(row.group.getTitle()))entries.add(new Entry(TITLE,row.group.getTitle(),null,null,null));
+        if(!TextUtils.isEmpty(row.group.getTitle()) && !(selected != null && TextUtils.equals(row.group.getTitle(),selected.getTitle()) && !resume))entries.add(new Entry(TITLE,row.group.getTitle(),null,null,null));
         if(resume)entries.add(new Entry(RESUME,null,null,row,null));
         else {
             for(Video v:row.videos)if(allowed(v))entries.add(new Entry(CARD,null,v,row,null));
@@ -437,11 +465,11 @@ public final class MobileBrowseActivity extends LeanbackActivity implements Brow
         CardViews(LinearLayout card) {
             card.setPadding(dp(6),dp(6),dp(6),dp(12));
             image=new ImageView(MobileBrowseActivity.this);
-            image.setScaleType(ImageView.ScaleType.CENTER_CROP); image.setBackgroundColor(PANEL);
+            image.setScaleType(ImageView.ScaleType.CENTER_CROP); image.setBackground(rounded(PANEL,12)); image.setClipToOutline(true);
             card.addView(image,new LinearLayout.LayoutParams(-1,1));
             watched=new ProgressBar(MobileBrowseActivity.this,null,android.R.attr.progressBarStyleHorizontal);
-            watched.setMax(100); card.addView(watched,new LinearLayout.LayoutParams(-1,dp(4)));
-            title=label("",16,Color.WHITE); title.setMaxLines(2); title.setEllipsize(TextUtils.TruncateAt.END); card.addView(title);
+            watched.setMax(100); watched.setProgressTintList(ColorStateList.valueOf(0xffa78bfa)); watched.setProgressBackgroundTintList(ColorStateList.valueOf(0xff414658)); card.addView(watched,new LinearLayout.LayoutParams(-1,dp(4)));
+            title=label("",15,Color.WHITE); title.setPadding(0,dp(5),0,0); title.setMaxLines(2); title.setEllipsize(TextUtils.TruncateAt.END); card.addView(title);
             author=label("",13,MUTED); card.addView(author);
             badge=label("",12,ACCENT); card.addView(badge);
             card.setBackground(new RippleDrawable(ColorStateList.valueOf(0x22ffffff),rounded(Color.TRANSPARENT,10),rounded(Color.WHITE,10)));
@@ -462,7 +490,7 @@ public final class MobileBrowseActivity extends LeanbackActivity implements Brow
         }
         card.setVisibility(View.VISIBLE);
         int width=fixedWidth>0?fixedWidth:Math.max(1,(feedWidthPx>0?feedWidthPx:dp(getResources().getConfiguration().screenWidthDp)-dp(12))/columns()-dp(12));
-        int height=Math.max(1,width*9/16);
+        int height=Math.max(1,isShortsSection() && fixedWidth<=0 ? width*16/9 : width*9/16);
         if(views.image.getLayoutParams().height!=height) {
             views.image.getLayoutParams().height=height; views.image.requestLayout();
         }
@@ -499,7 +527,17 @@ public final class MobileBrowseActivity extends LeanbackActivity implements Brow
             clearCardImages(card);card.removeAllViews();card.setTag(null);card.setOnClickListener(null);card.setOnLongClickListener(null);card.setFocusable(false);card.setContentDescription(null);card.setPadding(dp(6),dp(6),dp(6),dp(6));
             if(e.type==TITLE){TextView t=label(e.title,18,Color.WHITE);t.setTypeface(null,Typeface.BOLD);card.addView(t);}
             else if(e.type==MORE)card.addView(button(e.title,()->more(e.row)));
-            else if(e.type==ACTION)card.addView(button(e.title,e.action));
+            else if(e.type==ACTION){
+                Button action=button(e.title,e.action);
+                if(isSettingsSection() && !locked() && error==null){
+                    action.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+                    int icon=R.drawable.deo_polish_settings;
+                    if(settings!=null)for(SettingsItem item:settings.getItems())if(TextUtils.equals(item.title,e.title)&&item.imageResId>0){icon=item.imageResId;break;}
+                    putIcon(action,icon,false,false);
+                    action.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33ffffff),rounded(PANEL,12),rounded(Color.WHITE,12)));
+                    card.addView(action,new LinearLayout.LayoutParams(-1,dp(56)));
+                } else card.addView(action);
+            }
             else if(e.type==RESUME){HorizontalScrollView scroll=new HorizontalScrollView(MobileBrowseActivity.this);LinearLayout row=new LinearLayout(MobileBrowseActivity.this);scroll.addView(row);int w=dp(MobileGridPolicy.resumeWidth(Math.round((feedWidthPx > 0 ? feedWidthPx : dp(getResources().getConfiguration().screenWidthDp)) / getResources().getDisplayMetrics().density)));for(Video v:e.row.videos)if(allowed(v)){LinearLayout tile=vertical();row.addView(tile,new LinearLayout.LayoutParams(w,-2));bindCard(tile,v,w-dp(12));}card.addView(scroll);}
         }
         @Override public void onViewRecycled(@NonNull Holder holder){if(holder.container.getTag() instanceof CardViews) {

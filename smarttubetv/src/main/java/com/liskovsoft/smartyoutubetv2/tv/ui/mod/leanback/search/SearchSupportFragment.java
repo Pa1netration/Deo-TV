@@ -510,6 +510,12 @@ public class SearchSupportFragment extends Fragment {
         }
         RelativeLayout field = mSearchBar.findViewById(R.id.lb_search_bar_items);
         if (field != null) {
+            int gap = Math.round(4 * getResources().getDisplayMetrics().density);
+            if (field.getLayoutParams() instanceof RelativeLayout.LayoutParams) {
+                RelativeLayout.LayoutParams fp = (RelativeLayout.LayoutParams) field.getLayoutParams();
+                fp.setMarginStart(gap); fp.setMarginEnd(gap); field.setLayoutParams(fp);
+            }
+            mSearchTextEditor.setTextSize(16);
             ImageButton clear = new ImageButton(field.getContext());
             clear.setId(View.generateViewId());
             clear.setImageResource(android.R.drawable.ic_menu_close_clear_cancel);
