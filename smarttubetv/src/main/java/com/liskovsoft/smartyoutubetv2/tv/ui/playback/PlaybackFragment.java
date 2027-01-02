@@ -322,10 +322,9 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         //ExoPlayerInitializer.enableAudioFocus(mPlayer, false); // Disable focus in PIP
     }
 
-    void mobileTogglePlayback() {
-        if (!isEngineInitialized() || isEngineBlocked() || mPlaybackPresenter == null) return;
-        if (getPlayWhenReady()) mPlaybackPresenter.onPauseClicked();
-        else mPlaybackPresenter.onPlayClicked();
+    private boolean isMobilePlayer() {
+        return getContext() != null && com.liskovsoft.smartyoutubetv2.tv.ui.adaptive.AdaptiveDeviceDetector.detect(getContext())
+                != com.liskovsoft.smartyoutubetv2.tv.ui.adaptive.AdaptiveDevicePolicy.Mode.TV;
     }
 
     public void onDispatchKeyEvent(KeyEvent event) {
@@ -653,7 +652,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         mYouTubeOverlay
                 .player(mPlayer)
                 .playerView(mDoubleTapPlayerAdapter)
-                .seekSeconds(getPlayerData().getSeekIncrementMs() / 1_000)
+                .seekSeconds(isMobilePlayer() ? 10 : getPlayerData().getSeekIncrementMs() / 1_000)
                 .performListener(new PerformListener() {
             @Override
             public void onAnimationStart() {
@@ -667,6 +666,18 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
 
             @Override
             public Boolean shouldForward(@NonNull Player player, @NonNull DoubleTapPlayerView playerView, float posX) {
+                if (isMobilePlayer()) {
+                    Video video = getVideo();
+                    if (!isEngineInitialized() || isEngineBlocked() || isInPIPMode() || video == null ||
+                            video.isContentBlocked() || video.isLive || video.isShorts || isBuntalShorts(video) ||
+                            mPlayerGlue == null || mPlayerGlue.isSeekBlocked() || player.getDuration() <= 0 ||
+                            playerView.getPlayerWidth() <= 0) return null;
+                    if (posX < playerView.getPlayerWidth() * 0.35f)
+                        return player.getCurrentPosition() > 0 ? Boolean.FALSE : null;
+                    if (posX > playerView.getPlayerWidth() * 0.65f)
+                        return player.getCurrentPosition() < player.getDuration() ? Boolean.TRUE : null;
+                    return null;
+                }
                 if (player.getPlaybackState() == PlaybackState.STATE_ERROR ||
                         player.getPlaybackState() == PlaybackState.STATE_NONE ||
                         player.getPlaybackState() == PlaybackState.STATE_STOPPED) {

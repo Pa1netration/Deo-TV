@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.8.13.2 — Mobile Player Minimal Enhancement
+
+- Restore original player surface, subtitles and controls; remove custom bottom panel.
+- Mobile-only Back icon and fullscreen orientation action in the original secondary control row.
+- Use original double-tap animation with 10-second seek on mobile when controls are hidden; guard blocked, live and Shorts playback.
+- TV behavior and playback engine retained. Android compilation and device acceptance pending.
+
 ## 1.8.13.1 — Mobile Player Layout Repair
 
 - Align normal portrait video to the top and place touch controls near the measured video bounds.

@@ -79,6 +79,7 @@ import java.util.concurrent.TimeUnit;
 public class VideoPlayerGlue extends MaxControlsVideoPlayerGlue<PlayerAdapter> implements OnActionLongClickedListener {
     private static final long TEN_SECONDS = TimeUnit.SECONDS.toMillis(10);
     private static final String TAG = VideoPlayerGlue.class.getSimpleName();
+    private static final long MOBILE_FULLSCREEN_ID = 0x44454F46L;
     private final PlaybackControlsRow.SkipPreviousAction mSkipPreviousAction;
     private final PlaybackControlsRow.SkipNextAction mSkipNextAction;
     private final PlaybackControlsRow.FastForwardAction mFastForwardAction;
@@ -210,6 +211,13 @@ public class VideoPlayerGlue extends MaxControlsVideoPlayerGlue<PlayerAdapter> i
         if (mPlayerTweaksData.isPlayerButtonEnabled(PlayerTweaksData.PLAYER_BUTTON_SUBTITLES)) {
             adapter.add(mActions.get(R.id.lb_control_closed_captioning));
         }
+        if (getContext() instanceof com.liskovsoft.smartyoutubetv2.tv.ui.playback.PlaybackActivity &&
+                com.liskovsoft.smartyoutubetv2.tv.ui.adaptive.AdaptiveDeviceDetector.detect(getContext()) !=
+                com.liskovsoft.smartyoutubetv2.tv.ui.adaptive.AdaptiveDevicePolicy.Mode.TV) {
+            adapter.add(new Action(MOBILE_FULLSCREEN_ID,
+                    getContext().getString(R.string.deo_mobile_player_fullscreen), null,
+                    ContextCompat.getDrawable(getContext(), R.drawable.deo_mobile_fullscreen)));
+        }
         if (mPlayerTweaksData.isPlayerButtonEnabled(PlayerTweaksData.PLAYER_BUTTON_OPEN_CHANNEL)) {
             adapter.add(mActions.get(R.id.action_channel));
         }
@@ -250,6 +258,10 @@ public class VideoPlayerGlue extends MaxControlsVideoPlayerGlue<PlayerAdapter> i
 
     @Override
     public void onActionClicked(Action action) {
+        if (action.getId() == MOBILE_FULLSCREEN_ID && getContext() instanceof com.liskovsoft.smartyoutubetv2.tv.ui.playback.PlaybackActivity) {
+            ((com.liskovsoft.smartyoutubetv2.tv.ui.playback.PlaybackActivity) getContext()).toggleMobileFullscreen();
+            return;
+        }
         if (!dispatchAction(action)) {
             // Super class handles play/pause and delegates to abstract methods next()/previous().
             super.onActionClicked(action);

@@ -52,8 +52,12 @@ public class PlaybackActivity extends LeanbackActivity {
             mPlaybackFragment = (PlaybackFragment) fragment;
             if (AdaptiveDeviceDetector.detect(this) != AdaptiveDevicePolicy.Mode.TV) {
                 mobileControls = new MobilePlaybackControls(this, mPlaybackFragment);
-                addContentView(mobileControls, new FrameLayout.LayoutParams(
-                        FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
+                int size = Math.round(48 * getResources().getDisplayMetrics().density);
+                int margin = Math.round(16 * getResources().getDisplayMetrics().density);
+                FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(size, size, Gravity.TOP | Gravity.START);
+                lp.topMargin = margin;
+                lp.setMarginStart(margin);
+                addContentView(mobileControls, lp);
             }
         }
     }
@@ -68,6 +72,14 @@ public class PlaybackActivity extends LeanbackActivity {
     protected void onDestroy() {
         if (mobileControls != null) mobileControls.stop();
         super.onDestroy();
+    }
+
+    /** Rotate the existing player, without replacing its surface or engine. */
+    public void toggleMobileFullscreen() {
+        if (AdaptiveDeviceDetector.detect(this) == AdaptiveDevicePolicy.Mode.TV || isInPipMode()) return;
+        boolean landscape = getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+        setRequestedOrientation(landscape ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+                : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
     }
 
     @Override
@@ -89,10 +101,6 @@ public class PlaybackActivity extends LeanbackActivity {
 
     @Override
     public boolean dispatchTouchEvent(MotionEvent event) {
-        if (mobileControls != null && mobileControls.contains(event)) {
-            return super.dispatchTouchEvent(event);
-        }
-        if (mobileControls != null && mobileControls.videoTouch(event)) return true;
         if (mPlaybackFragment != null) {
             mPlaybackFragment.onDispatchTouchEvent(event);
         }
