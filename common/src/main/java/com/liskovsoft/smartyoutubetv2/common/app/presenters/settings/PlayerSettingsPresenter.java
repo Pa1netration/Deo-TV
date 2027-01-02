@@ -58,6 +58,11 @@ public class PlayerSettingsPresenter extends BasePresenter<Void> {
 
         appendPlaybackModeCategory(settingsPresenter);
         appendVideoPresetsCategory(settingsPresenter);
+        settingsPresenter.appendSingleButton(UiOptionItem.from(
+                getContext().getString(R.string.deo_simple_player_apply), optionItem -> {
+                    mPlayerTweaksData.applyDeoSimplePlayerButtons();
+                    MessageHelpers.showLongMessage(getContext(), R.string.deo_simple_player_applied);
+                }));
         appendPlayerButtonsCategory(settingsPresenter);
         //appendNetworkEngineCategory(settingsPresenter);
         appendVideoBufferCategory(settingsPresenter);

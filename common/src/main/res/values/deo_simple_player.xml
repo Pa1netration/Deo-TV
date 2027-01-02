@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="deo_simple_player_apply">Use simple player controls</string>
+    <string name="deo_simple_player_applied">Simple controls saved. Reopen the player and settings to refresh. Customize buttons in Player buttons.</string>
+</resources>

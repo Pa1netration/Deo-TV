@@ -43,11 +43,32 @@ public class PlayerTweaksData implements ProfileChangeListener {
     public static final int PLAYER_BUTTON_SOUND_OFF = 1 << 25;
     public static final int PLAYER_BUTTON_AFR = 1 << 26;
     public static final int PLAYER_BUTTON_VIDEO_FLIP = 1 << 27;
-    public static final int PLAYER_BUTTON_DEFAULT = PLAYER_BUTTON_SEARCH | PLAYER_BUTTON_PIP | PLAYER_BUTTON_SCREEN_DIMMING | PLAYER_BUTTON_VIDEO_SPEED |
-            PLAYER_BUTTON_VIDEO_STATS | PLAYER_BUTTON_OPEN_CHANNEL | PLAYER_BUTTON_SUBTITLES | PLAYER_BUTTON_SUBSCRIBE |
-            PLAYER_BUTTON_LIKE | PLAYER_BUTTON_DISLIKE | PLAYER_BUTTON_ADD_TO_PLAYLIST | PLAYER_BUTTON_PLAY_PAUSE |
-            PLAYER_BUTTON_REPEAT_MODE | PLAYER_BUTTON_NEXT | PLAYER_BUTTON_PREVIOUS | PLAYER_BUTTON_HIGH_QUALITY |
-            PLAYER_BUTTON_VIDEO_INFO | PLAYER_BUTTON_CHAT;
+    public static final int PLAYER_BUTTON_DEFAULT = PLAYER_BUTTON_PLAY_PAUSE |
+            PLAYER_BUTTON_PREVIOUS |
+            PLAYER_BUTTON_NEXT |
+            PLAYER_BUTTON_VIDEO_SPEED |
+            PLAYER_BUTTON_HIGH_QUALITY |
+            PLAYER_BUTTON_SUBTITLES;
+    private static final int DEO_OPTIONAL_PLAYER_BUTTONS = PLAYER_BUTTON_SEARCH |
+            PLAYER_BUTTON_PIP |
+            PLAYER_BUTTON_SCREEN_DIMMING |
+            PLAYER_BUTTON_VIDEO_STATS |
+            PLAYER_BUTTON_OPEN_CHANNEL |
+            PLAYER_BUTTON_SUBSCRIBE |
+            PLAYER_BUTTON_LIKE |
+            PLAYER_BUTTON_DISLIKE |
+            PLAYER_BUTTON_ADD_TO_PLAYLIST |
+            PLAYER_BUTTON_REPEAT_MODE |
+            PLAYER_BUTTON_VIDEO_INFO |
+            PLAYER_BUTTON_CHAT |
+            PLAYER_BUTTON_PLAYBACK_QUEUE |
+            PLAYER_BUTTON_SHARE |
+            PLAYER_BUTTON_SEEK_INTERVAL |
+            PLAYER_BUTTON_VIDEO_ZOOM |
+            PLAYER_BUTTON_VIDEO_ROTATE |
+            PLAYER_BUTTON_VIDEO_FLIP |
+            PLAYER_BUTTON_SOUND_OFF |
+            PLAYER_BUTTON_AFR;
     public static final int DNS_TYPE_SYSTEM = GlobalPreferences.DNS_TYPE_SYSTEM;
     public static final int DNS_TYPE_IPV4 = GlobalPreferences.DNS_TYPE_IPV4;
     public static final int DNS_TYPE_GOOGLE = GlobalPreferences.DNS_TYPE_GOOGLE;
@@ -272,6 +293,13 @@ public class PlayerTweaksData implements ProfileChangeListener {
 
     public void setUnsafeAudioFormatsEnabled(boolean enable) {
         mIsUnsafeAudioFormatsEnabled = enable;
+        persistData();
+    }
+
+    // Apply only when the user explicitly selects the compact controls preset.
+    // Existing profiles retain their button mask unless they select this option.
+    public void applyDeoSimplePlayerButtons() {
+        mPlayerButtons = (mPlayerButtons & ~DEO_OPTIONAL_PLAYER_BUTTONS) | PLAYER_BUTTON_DEFAULT;
         persistData();
     }
 

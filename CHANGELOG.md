@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.8.2 — Aurora UX 2.0 / Simple Video Player
+- Compact default controls for profiles without saved button preferences.
+- Optional compact preset for existing profiles; original button customization remains available.
+- Prioritize speed and captions within their existing control rows. No intended playback or safety logic changes. Android TV testing pending.
+
 ## 1.8.1 — Aurora UX 2.0 / Simple Home
 - Compact Featured panel, simpler localized actions and high-contrast focus.
 - Prioritize Continue Watching directly below Featured when available.
