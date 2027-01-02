@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.8.0 — Aurora UX 2.0 / Simple Navigation
+- Text-only main tabs, clearer remote focus, 48dp tab height and shorter Malay Home label.
+- Retain bounded scrolling, account shortcut, search, voice search, Settings and existing playback/safety/update behavior.
+- Android TV acceptance testing pending.
+
 ## 1.7.2 — In-app update verification
 - Minimal version increment to validate automatic publishing and in-app installation from 1.7.1.
 - Existing package, signing, security checks and application behavior unchanged.

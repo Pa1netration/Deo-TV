@@ -141,7 +141,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         screen.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 new int[]{0xff102337, 0xff0b0e19, 0xff171327}));
         screen.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
-        screen.addView(createBuntalHeader(), new LinearLayout.LayoutParams(-1, dp(68)));
+        screen.addView(createBuntalHeader(), new LinearLayout.LayoutParams(-1, dp(72)));
         // Build Featured only when an eligible video arrives, not during first layout.
         mReportedHomeContent = false;
         scheduleBuntalTabs();
@@ -367,18 +367,22 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
                     id == MediaGroup.TYPE_SHORTS ? R.drawable.icon_shorts :
                     id == MediaGroup.TYPE_KIDS_HOME ? R.drawable.icon_kids_home :
                     id == MediaGroup.TYPE_HISTORY ? R.drawable.icon_history : R.drawable.icon_settings;
-            TextView tab = settings ? iconButton(res, section.getTitle()) : remoteButton(section.getTitle());
+            String label = section.getTitle();
+            // Keep the full localized title for accessibility; shorten only the Malay Home label.
+            if (id == MediaGroup.TYPE_HOME && "Laman Utama".equalsIgnoreCase(label)) label = "Utama";
+            TextView tab = settings ? iconButton(res, section.getTitle()) : remoteButton(label);
             tab.setContentDescription(section.getTitle());
             if (!settings) {
-                tab.setTextSize(14);
-                tab.setPadding(dp(6), 0, dp(6), 0);
-                Drawable icon = ContextCompat.getDrawable(requireContext(), res);
-                if (icon != null) {
-                    icon = icon.mutate(); icon.setTint(Color.WHITE);
-                    icon.setBounds(0, 0, dp(17), dp(17));
-                    tab.setCompoundDrawables(icon, null, null, null);
-                    tab.setCompoundDrawablePadding(dp(4));
-                }
+                tab.setTextSize(15);
+                tab.setPadding(dp(12), 0, dp(12), 0);
+                tab.setMinWidth(dp(64));
+                tab.setCompoundDrawables(null, null, null, null);
+                tab.setEllipsize(null);
+                StateListDrawable navBg = new StateListDrawable();
+                navBg.addState(new int[]{android.R.attr.state_focused}, pill(0xff374b79, Color.WHITE, 20));
+                navBg.addState(new int[]{android.R.attr.state_selected}, deoGradient(20, false));
+                navBg.addState(new int[]{}, pill(Color.TRANSPARENT, 0, 20));
+                tab.setBackground(navBg);
             }
             tab.setTypeface(null, android.graphics.Typeface.BOLD);
             tab.setId(View.generateViewId());
@@ -386,7 +390,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
                 mBrowsePresenter.requestBuntalShortsAutoplay(id == MediaGroup.TYPE_SHORTS);
                 selectSection(indexOf(id), false);
             });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(settings ? dp(compact ? 40 : 48) : -2, dp(44));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(settings ? dp(compact ? 40 : 48) : -2, dp(48));
             lp.setMargins(dp(2), 0, dp(2), 0);
             (settings ? mBuntalSettings : mBuntalTabs).addView(tab, lp);
             mTabViews.put(id, tab);
@@ -404,13 +408,13 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
             int needed = mBuntalTabs.getPaddingLeft() + mBuntalTabs.getPaddingRight();
             for (int i = 0; i < mBuntalTabs.getChildCount(); i++) {
                 TextView tab = (TextView) mBuntalTabs.getChildAt(i);
-                tab.setTextSize(tier == 0 ? 14 : 13);
-                int pad = dp(tier == 0 ? 6 : 4);
+                tab.setTextSize(tier == 0 ? 15 : 14);
+                int pad = dp(tier == 0 ? 12 : 6);
                 tab.setPadding(pad, 0, pad, 0);
-                tab.setCompoundDrawablePadding(dp(tier == 0 ? 4 : 3));
+                tab.setCompoundDrawablePadding(0);
                 LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) tab.getLayoutParams();
                 tab.measure(View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
-                        View.MeasureSpec.makeMeasureSpec(dp(44), View.MeasureSpec.EXACTLY));
+                        View.MeasureSpec.makeMeasureSpec(dp(48), View.MeasureSpec.EXACTLY));
                 needed += tab.getMeasuredWidth() + lp.leftMargin + lp.rightMargin;
             }
             if (needed <= available) break;
