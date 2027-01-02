@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.8.18 — Adaptive Performance Optimization
+
+- Reuse mobile feed card children across binds and recycling; reset images and metadata when recycled or blocked.
+- Avoid restarting unchanged thumbnail requests on repeated binds.
+- Index pagination duplicates with a per-update HashSet while retaining safety filtering and order.
+- No changes to TV, updater, playback or safety policy. Android runtime and performance measurements pending.
+
 ## 1.8.17 — Tablet & Landscape Experience
 
 - Size mobile feed columns and thumbnails using measured available width; 1–4 columns.

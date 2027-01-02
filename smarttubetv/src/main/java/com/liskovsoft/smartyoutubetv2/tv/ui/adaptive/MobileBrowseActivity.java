@@ -50,6 +50,8 @@ import com.liskovsoft.smartyoutubetv2.common.prefs.BlockedChannelData;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.tv.ui.common.LeanbackActivity;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -376,7 +378,8 @@ public final class MobileBrowseActivity extends LeanbackActivity implements Brow
                 Row row=groups.get(group.getId()); if(row==null){row=new Row();groups.put(group.getId(),row);}
                 row.group=group;
                 List<Video> newItems=new ArrayList<>();
-                for(Video v:incoming) if(allowed(v) && !row.videos.contains(v) && !newItems.contains(v)) newItems.add(v);
+                Set<Video> seen = new HashSet<>(row.videos);
+                for(Video v:incoming) if(allowed(v) && seen.add(v)) newItems.add(v);
                 if(action==VideoGroup.ACTION_PREPEND)row.videos.addAll(0,newItems); else row.videos.addAll(newItems);
                 error=null;
             }
@@ -425,21 +428,58 @@ public final class MobileBrowseActivity extends LeanbackActivity implements Brow
         presenter.onScrollEnd(row.videos.get(row.videos.size()-1));
     }
     private void openVideo(Video v) { if(liveView()&&resumed&&allowed(v)){presenter.onVideoItemSelected(v);presenter.onVideoItemClicked(v);} }
+    /** Reuse card children, but recheck policy and rebind all mutable metadata. */
+    private final class CardViews {
+        final ImageView image;
+        final ProgressBar watched;
+        final TextView title, author, badge;
+        String imageUrl;
+        CardViews(LinearLayout card) {
+            card.setPadding(dp(6),dp(6),dp(6),dp(12));
+            image=new ImageView(MobileBrowseActivity.this);
+            image.setScaleType(ImageView.ScaleType.CENTER_CROP); image.setBackgroundColor(PANEL);
+            card.addView(image,new LinearLayout.LayoutParams(-1,1));
+            watched=new ProgressBar(MobileBrowseActivity.this,null,android.R.attr.progressBarStyleHorizontal);
+            watched.setMax(100); card.addView(watched,new LinearLayout.LayoutParams(-1,dp(4)));
+            title=label("",16,Color.WHITE); title.setMaxLines(2); title.setEllipsize(TextUtils.TruncateAt.END); card.addView(title);
+            author=label("",13,MUTED); card.addView(author);
+            badge=label("",12,ACCENT); card.addView(badge);
+            card.setBackground(new RippleDrawable(ColorStateList.valueOf(0x22ffffff),rounded(Color.TRANSPARENT,10),rounded(Color.WHITE,10)));
+        }
+        void resetImage() {
+            Glide.with(getApplicationContext()).clear(image);
+            image.setImageDrawable(null); imageUrl=null;
+        }
+    }
     private void bindCard(LinearLayout card,Video video,int fixedWidth) {
-        card.removeAllViews(); card.setPadding(dp(6),dp(6),dp(6),dp(12));
-        if(!allowed(video))return;
-        ImageView image=new ImageView(this); image.setScaleType(ImageView.ScaleType.CENTER_CROP); image.setBackgroundColor(PANEL);
-        int width=fixedWidth>0?fixedWidth:Math.max(1, (feedWidthPx > 0 ? feedWidthPx : dp(getResources().getConfiguration().screenWidthDp) - dp(12)) / columns() - dp(12));
-        card.addView(image,new LinearLayout.LayoutParams(-1,width*9/16));
-        if(!TextUtils.isEmpty(video.getCardImageUrl()))Glide.with(this).load(video.getCardImageUrl()).into(image);
-        if(video.percentWatched>0&&video.percentWatched<100){ProgressBar watched=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);watched.setMax(100);watched.setProgress(Math.round(video.percentWatched));card.addView(watched,new LinearLayout.LayoutParams(-1,dp(4)));}
-        TextView title=label(video.getTitle(),16,Color.WHITE);title.setMaxLines(2);title.setEllipsize(TextUtils.TruncateAt.END);card.addView(title);
-        if(!TextUtils.isEmpty(video.getAuthor()))card.addView(label(video.getAuthor(),13,MUTED));
-        if(!TextUtils.isEmpty(video.badge))card.addView(label(video.badge,12,ACCENT));
-        card.setFocusable(true);card.setFocusableInTouchMode(false);
-        if (Build.VERSION.SDK_INT >= 26) card.setDefaultFocusHighlightEnabled(!card.isInTouchMode());
-        card.setBackground(new RippleDrawable(ColorStateList.valueOf(0x22ffffff), rounded(Color.TRANSPARENT, 10), rounded(Color.WHITE, 10)));
-        card.setContentDescription(video.getTitle());card.setOnClickListener(v -> openVideo(video));
+        CardViews views;
+        if(card.getTag() instanceof CardViews) views=(CardViews)card.getTag();
+        else {card.removeAllViews(); views=new CardViews(card); card.setTag(views);}
+        if(!allowed(video)) {
+            views.resetImage(); views.title.setText(""); views.author.setText(""); views.badge.setText(""); views.watched.setProgress(0);
+            card.setVisibility(View.INVISIBLE); card.setFocusable(false); card.setContentDescription(null);
+            card.setOnClickListener(null); card.setOnLongClickListener(null); return;
+        }
+        card.setVisibility(View.VISIBLE);
+        int width=fixedWidth>0?fixedWidth:Math.max(1,(feedWidthPx>0?feedWidthPx:dp(getResources().getConfiguration().screenWidthDp)-dp(12))/columns()-dp(12));
+        int height=Math.max(1,width*9/16);
+        if(views.image.getLayoutParams().height!=height) {
+            views.image.getLayoutParams().height=height; views.image.requestLayout();
+        }
+        String url=video.getCardImageUrl();
+        if(!TextUtils.equals(url,views.imageUrl)) {
+            views.resetImage();
+            if(!TextUtils.isEmpty(url)) {views.imageUrl=url; Glide.with(this).load(url).into(views.image);}
+        }
+        boolean partial=video.percentWatched>0&&video.percentWatched<100;
+        views.watched.setProgress(partial?Math.round(video.percentWatched):0);
+        views.watched.setVisibility(partial?View.VISIBLE:View.GONE);
+        views.title.setText(video.getTitle());
+        views.author.setText(video.getAuthor()); views.author.setVisibility(TextUtils.isEmpty(video.getAuthor())?View.GONE:View.VISIBLE);
+        views.badge.setText(video.badge); views.badge.setVisibility(TextUtils.isEmpty(video.badge)?View.GONE:View.VISIBLE);
+        card.setFocusable(true); card.setFocusableInTouchMode(false);
+        if(Build.VERSION.SDK_INT>=26)card.setDefaultFocusHighlightEnabled(!card.isInTouchMode());
+        card.setContentDescription(video.getTitle()); card.setOnClickListener(v -> openVideo(video));
         card.setOnLongClickListener(v -> {if(liveView()&&allowed(video)){presenter.onVideoItemLongClicked(video);return true;}return false;});
     }
     private void clearCardImages(View v) {
@@ -453,15 +493,21 @@ public final class MobileBrowseActivity extends LeanbackActivity implements Brow
             LinearLayout v=vertical();v.setLayoutParams(new RecyclerView.LayoutParams(-1,-2));return new Holder(v);
         }
         @Override public void onBindViewHolder(@NonNull Holder holder,int pos){
-            LinearLayout card=holder.container;clearCardImages(card);card.removeAllViews();card.setOnClickListener(null);card.setOnLongClickListener(null);card.setFocusable(false);card.setContentDescription(null);card.setPadding(dp(6),dp(6),dp(6),dp(6));
+            LinearLayout card=holder.container;
             Entry e=entries.get(pos);
-            if(e.type==CARD)bindCard(card,e.video,0);
-            else if(e.type==TITLE){TextView t=label(e.title,18,Color.WHITE);t.setTypeface(null,Typeface.BOLD);card.addView(t);}
+            if(e.type==CARD){bindCard(card,e.video,0);return;}
+            clearCardImages(card);card.removeAllViews();card.setTag(null);card.setOnClickListener(null);card.setOnLongClickListener(null);card.setFocusable(false);card.setContentDescription(null);card.setPadding(dp(6),dp(6),dp(6),dp(6));
+            if(e.type==TITLE){TextView t=label(e.title,18,Color.WHITE);t.setTypeface(null,Typeface.BOLD);card.addView(t);}
             else if(e.type==MORE)card.addView(button(e.title,()->more(e.row)));
             else if(e.type==ACTION)card.addView(button(e.title,e.action));
             else if(e.type==RESUME){HorizontalScrollView scroll=new HorizontalScrollView(MobileBrowseActivity.this);LinearLayout row=new LinearLayout(MobileBrowseActivity.this);scroll.addView(row);int w=dp(MobileGridPolicy.resumeWidth(Math.round((feedWidthPx > 0 ? feedWidthPx : dp(getResources().getConfiguration().screenWidthDp)) / getResources().getDisplayMetrics().density)));for(Video v:e.row.videos)if(allowed(v)){LinearLayout tile=vertical();row.addView(tile,new LinearLayout.LayoutParams(w,-2));bindCard(tile,v,w-dp(12));}card.addView(scroll);}
         }
-        @Override public void onViewRecycled(@NonNull Holder holder){clearCardImages(holder.container);holder.container.removeAllViews();super.onViewRecycled(holder);}
+        @Override public void onViewRecycled(@NonNull Holder holder){if(holder.container.getTag() instanceof CardViews) {
+                CardViews views=(CardViews)holder.container.getTag(); views.resetImage();
+                views.title.setText(""); views.author.setText(""); views.badge.setText(""); views.watched.setProgress(0);
+                holder.container.setOnClickListener(null); holder.container.setOnLongClickListener(null); holder.container.setContentDescription(null);
+            } else {clearCardImages(holder.container);holder.container.removeAllViews();}
+            super.onViewRecycled(holder);}
     }
     private static final class Holder extends RecyclerView.ViewHolder {final LinearLayout container;Holder(LinearLayout v){super(v);container=v;}}
 }
