@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.9 — Aurora UX 2.0 / Final Stable Release candidate
+- Freeze the tested 1.8.8 TV behavior; update release version and documentation only.
+- Preserve package identity, signing, updater, safety filtering and rolling preload depth.
+- Final Android device acceptance pending. Performance comparison optional.
+- Adaptive mobile/tablet UI is planned separately beginning with 1.8.10.
+
 ## 1.8.8 — Aurora UX 2.0 / Performance & Regression Testing
 - Reuse the Home fragment main-thread handler for progress requests; cancel pending UI work on view destruction.
 - Release progress indicator callbacks and old view references; ignore delayed error/progress work when no view exists.

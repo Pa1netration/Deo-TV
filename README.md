@@ -2,13 +2,17 @@
   <img src="smarttubetv/src/main/res/drawable-xhdpi/buntal_launch_mark.png" alt="Deo TV" width="320" />
   <h1>Deo TV</h1>
   <p>A cinematic, remote-first video experience for Android TV and TV boxes.</p>
-  <p><strong>1.8.8 Aurora UX 2.0 — Performance &amp; Regression Testing</strong> · Based on SmartTube 33.01 · Open source</p>
+  <p><strong>1.8.9 Aurora UX 2.0 — Final Stable Release</strong> · Based on SmartTube 33.01 · Open source</p>
   <p><a href="#features">Features</a> · <a href="#build">Build</a> · <a href="#limitations-and-privacy">Limitations</a> · <a href="#credits-and-license">Credits</a></p>
 </div>
 
 Deo TV is an independent modification of [SmartTube](https://github.com/yuliskov/SmartTube), designed for a clean, cinematic television interface with built-in content filtering and convenient playback controls. It is not an official YouTube or Google product, and is not an official SmartTube release.
 
 The RC1 feature baseline was reported working on a MECOOL KM2 Android TV box. The Deo TV rebrand is based on that tested project baseline; the 1.1 through 1.4.1 signed updates were reported working without uninstall; the 17 final regression checks passed on MECOOL KM2. Other devices have not been independently verified.
+
+## Release status
+
+Aurora UX 2.0 versions 1.8.0–1.8.8 passed the acceptance checks reported by the project owner on MECOOL KM2. Version 1.8.9 is the final TV baseline candidate, pending device acceptance. Quantitative performance comparison is optional and no numerical performance gain is claimed. Mobile and tablet interfaces are planned for Aurora Adaptive UX 3.0; they are not implemented in this release.
 
 ## Design
 
@@ -41,7 +45,7 @@ Up/Down switching applies when the full player controls are hidden. Auto-next ru
 
 ## Build
 
-The manual **Build Deo TV signed release APK** workflow builds the pinned upstream source and runs the existing tests before signing. Configure the repository signing secrets with `bash setup-deo-signing.sh` on a trusted local device first. Run `gh workflow run build-deo.yml --ref main`. Download the `Deo-TV-build-result` artifact from the successful run. It contains `Deo_TV_1.8.8_release_universal.apk`, `SHA256.txt`, `SIGNING.txt` and `build.log`. A failed run does not publish an unsigned APK.
+The manual **Build Deo TV signed release APK** workflow builds the pinned upstream source and runs the existing tests before signing. Configure the repository signing secrets with `bash setup-deo-signing.sh` on a trusted local device first. Run `gh workflow run build-deo.yml --ref main`. Download the `Deo-TV-build-result` artifact from the successful run. It contains `Deo_TV_1.8.9_release_universal.apk`, `SHA256.txt`, `SIGNING.txt` and `build.log`. A failed run does not publish an unsigned APK.
 
 For local Linux builds, use JDK 17, Android SDK and accepted licenses; run `bash build-buntal.sh` to produce an intermediate APK. The signing step requires the same private key and credentials. Keep keys outside the repository.
 
@@ -58,7 +62,7 @@ The RC audio/resume suite (`safety-tests/run-rc.sh`) is also run by the build sc
 ### Build identity and updates
 
 - Current Android application ID for the stable flavor: `org.deotv.stable`.
-- Current Android version name: `1.8.8`; version code: `2512`.
+- Current Android version name: `1.8.9`; version code: `2513`.
 - The workflow requires a persistent signing key and verifies the certificate fingerprint before publishing a signed release APK. Upgrades require the same application ID and signing key and a compatible version code. Increase versionCode for each future release.
 - Version 1.6 relocates first-party Java/Kotlin namespaces in the CI build tree after existing safety tests. The repository keeps original source paths for overlay and test compatibility; legacy preference keys and scheduled-worker classes remain.
 - Version 1.5 is a separate Android package; keep 1.4.1 installed until migration is validated. Local data does not transfer automatically. Upstream Firebase crash reporting is not configured for Deo stable.
