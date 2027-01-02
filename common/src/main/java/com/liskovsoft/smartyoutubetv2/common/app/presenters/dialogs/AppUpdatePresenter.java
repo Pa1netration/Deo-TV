@@ -1,6 +1,13 @@
 package com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs;
 
 import android.annotation.SuppressLint;
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.app.ProgressDialog;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import java.util.concurrent.atomic.AtomicBoolean;
 import android.content.Context;
 import com.liskovsoft.appupdatechecker2.AppUpdateChecker;
 import com.liskovsoft.appupdatechecker2.AppUpdateCheckerListener;
@@ -76,11 +83,11 @@ public class AppUpdatePresenter extends BasePresenter<Void> implements AppUpdate
         long now = android.os.SystemClock.elapsedRealtime();
         if (!force && sLastDeoCheck != 0 && now - sLastDeoCheck < 6 * 60 * 60 * 1000L) return;
         if (!DEO_BUSY.compareAndSet(false,true)) {
-            if (force) MessageHelpers.showMessage(context, "Deo TV: update task already running");
+            if (force) MessageHelpers.showMessage(context, R.string.deo_update_busy);
             return;
         }
         Context app = context.getApplicationContext();
-        if (force) MessageHelpers.showMessage(context, "Deo TV: checking for updates...");
+        if (force) MessageHelpers.showMessage(context, R.string.deo_update_checking);
         android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
         DEO_IO.execute(() -> {
             try {
@@ -110,7 +117,7 @@ public class AppUpdatePresenter extends BasePresenter<Void> implements AppUpdate
             } catch (Exception error) {
                 main.post(() -> {
                     DEO_BUSY.set(false);
-                    if (force && getContext()!=null) MessageHelpers.showMessage(getContext(), "Deo TV: update check failed. Try again later.");
+                    if (force && getContext()!=null) MessageHelpers.showMessage(getContext(), R.string.deo_update_check_failed);
                 });
             }
         });
@@ -126,34 +133,117 @@ public class AppUpdatePresenter extends BasePresenter<Void> implements AppUpdate
         }
         DeoUpdateClient.Release release = mDeoRelease;
         if (release == null || !release.url.equals(apkPath)) {
-            MessageHelpers.showMessage(context, "Deo TV: check for updates again"); return;
+            MessageHelpers.showMessage(context, R.string.deo_update_recheck); return;
+        }
+        if (!(context instanceof Activity) || !Utils.checkActivity((Activity) context)
+                || !Utils.isAppInForegroundFixed() || getViewManager().isPlayerInForeground()) {
+            MessageHelpers.showMessage(context, R.string.deo_update_recheck);
+            return;
         }
         if (!DEO_BUSY.compareAndSet(false,true)) {
-            MessageHelpers.showMessage(context, "Deo TV: update task already running"); return;
+            MessageHelpers.showMessage(context, R.string.deo_update_busy); return;
         }
-        Context app = context.getApplicationContext();
-        MessageHelpers.showMessage(context, "Deo TV: downloading and verifying update...");
-        android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
+        Activity activity = (Activity) context;
+        Context app = activity.getApplicationContext();
+        AtomicBoolean cancelled = new AtomicBoolean();
+        Handler main = new Handler(Looper.getMainLooper());
+        ProgressDialog progress = new ProgressDialog(activity);
+        progress.setTitle(R.string.deo_update_center);
+        progress.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);
+        progress.setMax(100);
+        progress.setProgressNumberFormat(null);
+        progress.setMessage(activity.getString(R.string.deo_update_connecting));
+        progress.setCancelable(true);
+        progress.setCanceledOnTouchOutside(false);
+        progress.setOnCancelListener(dialog -> cancelled.set(true));
+        progress.setButton(ProgressDialog.BUTTON_NEGATIVE, activity.getString(android.R.string.cancel),
+                (dialog, which) -> cancelled.set(true));
+        try {
+            progress.show();
+        } catch (RuntimeException error) {
+            DEO_BUSY.set(false);
+            MessageHelpers.showMessage(context, R.string.deo_update_recheck);
+            return;
+        }
         DEO_IO.execute(() -> {
             try {
-                java.io.File apk = DeoUpdateClient.download(app, release);
+                java.io.File apk = DeoUpdateClient.download(app, release, new DeoUpdateClient.DownloadObserver() {
+                    private final long started = SystemClock.elapsedRealtime();
+                    private long last;
+                    @Override public boolean cancelled() { return cancelled.get(); }
+                    @Override public void progress(long received, long size) {
+                        long now = SystemClock.elapsedRealtime();
+                        if (received != size && now-last < 500) return;
+                        last = now;
+                        int percent = (int)(received*100/size);
+                        double rate = received*1000.0/Math.max(1,now-started);
+                        long eta = (long)Math.ceil((size-received)/Math.max(1,rate));
+                        main.post(() -> {
+                            if (!cancelled.get() && Utils.checkActivity(activity) && progress.isShowing()) {
+                                progress.setProgress(percent);
+                                progress.setMessage(activity.getString(R.string.deo_update_progress,
+                                        received/1048576.0, size/1048576.0, rate/1048576.0, eta));
+                            }
+                        });
+                    }
+                    @Override public void verifying() {
+                        main.post(() -> {
+                            if (!cancelled.get() && Utils.checkActivity(activity) && progress.isShowing()) {
+                                progress.setProgress(100);
+                                progress.setMessage(activity.getString(R.string.deo_update_verifying));
+                            }
+                        });
+                    }
+                });
                 main.post(() -> {
-                    DEO_BUSY.set(false);
-                    Context current = getContext();
-                    if (current == null || !Utils.isAppInForegroundFixed() || getViewManager().isPlayerInForeground()) return;
+                    if (Utils.checkActivity(activity) && progress.isShowing()) progress.dismiss();
+                    if (cancelled.get() || !canShowDeoDialog(activity)) {
+                        apk.delete(); DEO_BUSY.set(false); return;
+                    }
                     try {
-                        DeoUpdateClient.install(current, apk);
-                    } catch (Exception e) {
-                        MessageHelpers.showMessage(current, "Deo TV: Android installer unavailable or installation not permitted");
+                        new AlertDialog.Builder(activity)
+                                .setTitle(R.string.deo_update_ready)
+                                .setMessage(activity.getString(R.string.deo_update_verified, release.name))
+                                .setNegativeButton(android.R.string.cancel, (dialog, which) -> apk.delete())
+                                .setPositiveButton(R.string.install_update, (dialog, which) -> {
+                                    if (!canShowDeoDialog(activity)) return;
+                                    try { DeoUpdateClient.install(activity, apk); }
+                                    catch (Exception e) { MessageHelpers.showMessage(activity, R.string.deo_update_install_failed); }
+                                })
+                                .setOnCancelListener(dialog -> apk.delete())
+                                .setOnDismissListener(dialog -> DEO_BUSY.set(false))
+                                .show();
+                    } catch (RuntimeException error) {
+                        apk.delete(); DEO_BUSY.set(false);
                     }
                 });
             } catch (Exception e) {
                 main.post(() -> {
                     DEO_BUSY.set(false);
-                    if (getContext()!=null) MessageHelpers.showMessage(getContext(), "Deo TV: download or verification failed. No APK installed.");
+                    if (Utils.checkActivity(activity) && progress.isShowing()) progress.dismiss();
+                    if (!canShowDeoDialog(activity)) return;
+                    if (cancelled.get()) {
+                        MessageHelpers.showMessage(activity, R.string.deo_update_cancelled);
+                        return;
+                    }
+                    try {
+                        new AlertDialog.Builder(activity)
+                                .setTitle(R.string.deo_update_center)
+                                .setMessage(R.string.deo_update_failed)
+                                .setNegativeButton(android.R.string.cancel, null)
+                                .setPositiveButton(R.string.deo_update_retry, (dialog, which) -> installSelected(changelog, apkPath))
+                                .show();
+                    } catch (RuntimeException error) {
+                        MessageHelpers.showMessage(activity, R.string.deo_update_failed);
+                    }
                 });
             }
         });
+    }
+
+    private boolean canShowDeoDialog(Activity activity) {
+        return Utils.checkActivity(activity) && Utils.isAppInForegroundFixed()
+                && !getViewManager().isPlayerInForeground();
     }
 
     @Override
@@ -190,8 +280,19 @@ public class AppUpdatePresenter extends BasePresenter<Void> implements AppUpdate
             return;
         }
 
+        Context context = getContext();
+        boolean deo = "org.deotv.stable".equals(context.getPackageName());
+        if (deo) {
+            String installed = "—";
+            try { installed = context.getPackageManager().getPackageInfo(context.getPackageName(), 0).versionName; }
+            catch (Exception ignored) { }
+            List<OptionItem> versions = new ArrayList<>();
+            versions.add(UiOptionItem.from(context.getString(R.string.deo_update_current, installed)));
+            versions.add(UiOptionItem.from(context.getString(R.string.deo_update_available, versionName)));
+            mSettingsPresenter.appendStringsCategory(context.getString(R.string.deo_update_center), versions);
+        }
         mSettingsPresenter.appendSingleButton(
-                UiOptionItem.from(getContext().getString(R.string.install_update), optionItem -> {
+                UiOptionItem.from(context.getString(deo ? R.string.deo_update_download : R.string.install_update), optionItem -> {
                     installSelected(changelog, apkPath);
                 }, false));
         mSettingsPresenter.appendStringsCategory(getContext().getString(R.string.update_changelog), createChangelogOptions(changelog));

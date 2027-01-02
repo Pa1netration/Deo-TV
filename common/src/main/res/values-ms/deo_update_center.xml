@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="deo_update_center">Pusat kemas kini</string>
+    <string name="deo_update_busy">Tugas kemas kini sedang berjalan.</string>
+    <string name="deo_update_checking">Menyemak kemas kini…</string>
+    <string name="deo_update_check_failed">Semakan gagal. Sila cuba lagi.</string>
+    <string name="deo_update_recheck">Buka Perihal dan semak kemas kini semula.</string>
+    <string name="deo_update_connecting">Menyambung ke pelayan kemas kini…</string>
+    <string name="deo_update_progress">%1$.1f / %2$.1f MiB · %3$.2f MiB/s · anggaran %4$d saat lagi</string>
+    <string name="deo_update_verifying">Mengesahkan integriti dan identiti APK…</string>
+    <string name="deo_update_ready">Sedia dipasang</string>
+    <string name="deo_update_verified">Deo TV %1$s\nChecksum, pakej, versi dan sijil tandatangan disahkan.</string>
+    <string name="deo_update_install_failed">Pemasang Android tidak tersedia atau pemasangan tidak dibenarkan.</string>
+    <string name="deo_update_cancelled">Muat turun dibatalkan.</string>
+    <string name="deo_update_failed">Muat turun atau pengesahan gagal. Tiada APK dipasang.</string>
+    <string name="deo_update_retry">Cuba lagi</string>
+    <string name="deo_update_current">Dipasang: %1$s</string>
+    <string name="deo_update_available">Tersedia: %1$s</string>
+    <string name="deo_update_download">Muat turun kemas kini</string>
+</resources>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="deo_update_center">Update Center</string>
+    <string name="deo_update_busy">An update task is already running.</string>
+    <string name="deo_update_checking">Checking for updates…</string>
+    <string name="deo_update_check_failed">Update check failed. Try again later.</string>
+    <string name="deo_update_recheck">Open About and check for updates again.</string>
+    <string name="deo_update_connecting">Connecting to update server…</string>
+    <string name="deo_update_progress">%1$.1f / %2$.1f MiB · %3$.2f MiB/s · about %4$d s left</string>
+    <string name="deo_update_verifying">Verifying APK integrity and identity…</string>
+    <string name="deo_update_ready">Ready to install</string>
+    <string name="deo_update_verified">Deo TV %1$s\nChecksum, package, version and signing certificate verified.</string>
+    <string name="deo_update_install_failed">Android installer unavailable or installation not permitted.</string>
+    <string name="deo_update_cancelled">Download cancelled.</string>
+    <string name="deo_update_failed">Download or verification failed. No APK installed.</string>
+    <string name="deo_update_retry">Try again</string>
+    <string name="deo_update_current">Installed: %1$s</string>
+    <string name="deo_update_available">Available: %1$s</string>
+    <string name="deo_update_download">Download update</string>
+</resources>

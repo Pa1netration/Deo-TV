@@ -75,7 +75,16 @@ final class DeoUpdateClient {
         PackageInfo current=pm.getPackageInfo(ID,flags), next=pm.getPackageArchiveInfo(f.getAbsolutePath(),flags);
         if(next==null || !ID.equals(next.packageName) || code(next)!=r.code || code(next)<=code(current) || !r.name.equals(next.versionName) || !certs(current).equals(certs(next))) throw new IOException("APK identity, version or signing certificate mismatch");
     }
-    static File download(Context c, Release r) throws Exception {
+    interface DownloadObserver {
+        boolean cancelled();
+        void progress(long received, long size);
+        void verifying();
+    }
+    private static void checkCancelled(DownloadObserver observer) throws IOException {
+        if (observer.cancelled()) throw new java.io.InterruptedIOException("Update cancelled");
+    }
+    static File download(Context c, Release r, DownloadObserver observer) throws Exception {
+        checkCancelled(observer);
         if (r.code <= installedCode(c)) throw new IOException("Update is not newer");
         File dir=new File(c.getCacheDir(),"deo-updates");
         if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("Cannot create update cache");
@@ -89,11 +98,21 @@ final class DeoUpdateClient {
             MessageDigest md=MessageDigest.getInstance("SHA-256"); long total=0;
             try (InputStream in=conn.getInputStream(); FileOutputStream out=new FileOutputStream(part)) {
                 byte[] b=new byte[65536]; int n;
-                while ((n=in.read(b))!=-1) { total+=n; if(total>r.size) throw new IOException("Unexpected APK size"); out.write(b,0,n); md.update(b,0,n); }
+                while (true) {
+                    checkCancelled(observer);
+                    n=in.read(b);
+                    checkCancelled(observer);
+                    if(n==-1) break;
+                    total+=n; if(total>r.size) throw new IOException("Unexpected APK size");
+                    out.write(b,0,n); md.update(b,0,n);
+                    observer.progress(total,r.size);
+                }
             }
+            checkCancelled(observer);
+            observer.verifying();
             if(total!=r.size || !r.sha.equals(hex(md.digest()))) throw new IOException("APK checksum mismatch");
             if(!part.renameTo(apk)) throw new IOException("Cannot finalize APK");
-            verify(c,apk,r); success=true; return apk;
+            verify(c,apk,r); checkCancelled(observer); success=true; return apk;
         } finally { conn.disconnect(); part.delete(); if(!success) apk.delete(); }
     }
     static void install(Context c, File f) {

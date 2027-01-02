@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.8.6 — Aurora UX 2.0 / Simple Update Center
+- Display installed and available versions, live download progress, average speed and estimated time remaining.
+- Cancel downloads, retry failures and confirm installation after existing verification.
+- Preserve release identity, signing checks, startup checks and Android installer. Device testing pending.
+
 ## 1.8.5 — Aurora UX 2.0 / Simple Search
 - High-contrast search field and distinct text focus.
 - Direct clear-history action in search settings, with existing confirmation.
