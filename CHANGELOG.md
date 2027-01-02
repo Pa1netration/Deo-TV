@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.16 — Mobile Settings & Update Center
+
+- Add mobile-only Back navigation to existing settings dialogs; retain transient overlay behavior.
+- Separate guarded mobile Updates entry from About using the original update actions and verification.
+- Android build and device acceptance pending.
+
 ## 1.8.15 — Mobile Search & Keyboard
 
 - Mobile-only native IME search action, touch-to-edit, clear icon, persistent search bar and resize request.

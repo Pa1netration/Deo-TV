@@ -2,7 +2,7 @@
   <img src="smarttubetv/src/main/res/drawable-xhdpi/buntal_launch_mark.png" alt="Deo TV" width="320" />
   <h1>Deo TV</h1>
   <p>A cinematic, remote-first video experience for Android TV and TV boxes.</p>
-  <p><strong>1.8.15 Aurora Adaptive UX 3.0 — Mobile Search & Keyboard</strong> · Based on SmartTube 33.01 · Open source</p>
+  <p><strong>1.8.16 Aurora Adaptive UX 3.0 — Mobile Settings & Update Center</strong> · Based on SmartTube 33.01 · Open source</p>
   <p><a href="#features">Features</a> · <a href="#build">Build</a> · <a href="#limitations-and-privacy">Limitations</a> · <a href="#credits-and-license">Credits</a></p>
 </div>
 

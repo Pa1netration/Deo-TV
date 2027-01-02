@@ -295,7 +295,7 @@ public final class MobileBrowseActivity extends LeanbackActivity implements Brow
         if (!childMode()) drawerItem(button(getString(R.string.deo_nav_search), this::openSearch), false);
         drawerItem(button(getString(R.string.deo_nav_account), () -> guarded(() -> AccountSelectionPresenter.instance(this).nextAccountOrDialog())), false);
         if (find(MediaGroup.TYPE_SETTINGS)<0) drawerItem(button(getString(R.string.deo_nav_settings), () -> guardedSettings(() -> GeneralSettingsPresenter.instance(this).show())), false);
-        drawerItem(button(getString(R.string.deo_nav_update), () -> guardedSettings(() -> AboutSettingsPresenter.instance(this).show())), false);
+        drawerItem(button(getString(R.string.deo_nav_update), () -> guardedSettings(() -> AboutSettingsPresenter.instance(this).showUpdates())), false);
         drawerItem(button(getString(R.string.deo_nav_about), () -> guardedSettings(() -> AboutSettingsPresenter.instance(this).show())), false);
     }
     private void quick(int id,int name) {

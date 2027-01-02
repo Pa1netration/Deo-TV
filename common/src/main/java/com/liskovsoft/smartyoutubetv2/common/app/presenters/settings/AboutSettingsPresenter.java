@@ -65,6 +65,16 @@ public class AboutSettingsPresenter extends BasePresenter<Void> {
         settingsPresenter.showDialog(mainTitle);
     }
 
+    public void showUpdates() {
+        AppDialogPresenter settingsPresenter = AppDialogPresenter.instance(getContext());
+        appendUpdateCheckButton(settingsPresenter);
+        appendAutoUpdateSwitch(settingsPresenter);
+        appendUpdateChangelogButton(settingsPresenter);
+        settingsPresenter.showDialog(String.format("%s — %s",
+                getContext().getString(R.string.deo_update_center),
+                AppInfoHelpers.getAppVersionName(getContext())));
+    }
+
     private void appendAutoUpdateSwitch(AppDialogPresenter settingsPresenter) {
         GeneralData generalData = GeneralData.instance(getContext());
         List<OptionItem> items = new ArrayList<>();

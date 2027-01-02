@@ -132,6 +132,9 @@ public class AppDialogFragment extends LeanbackSettingsFragment implements AppDi
         boolean stackIsEmpty = getChildFragmentManager() != null && getChildFragmentManager().getBackStackEntryCount() == 0;
         mIsTransparent = stackIsEmpty ? isTransparent : mIsTransparent;
         mIsOverlay = isOverlay;
+        if (getActivity() instanceof AppDialogActivity) {
+            ((AppDialogActivity) getActivity()).updateMobileNavigation(isOverlay);
+        }
         mId = id;
 
         if (isExpandable && categories != null && categories.size() == 1) {

@@ -5,6 +5,13 @@ import android.content.pm.ActivityInfo;
 import android.os.Build.VERSION;
 import android.os.Bundle;
 import android.view.KeyEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ImageButton;
+import android.widget.RelativeLayout;
+import android.util.TypedValue;
+import com.liskovsoft.smartyoutubetv2.tv.ui.adaptive.AdaptiveDeviceDetector;
+import com.liskovsoft.smartyoutubetv2.tv.ui.adaptive.AdaptiveDevicePolicy;
 
 import androidx.fragment.app.Fragment;
 
@@ -24,6 +31,52 @@ public class AppDialogActivity extends MotherActivity {
     private static final String TAG = AppDialogActivity.class.getSimpleName();
     private AppDialogFragment mFragment;
     private GlobalKeyTranslator mGlobalKeyTranslator;
+    private ImageButton mMobileBack;
+    private View mMobileContent;
+    private int mMobileOriginalTopMargin;
+
+    /** Keep transient playback notifications untouched. */
+    void updateMobileNavigation(boolean overlay) {
+        if (mMobileBack == null || mMobileContent == null) return;
+        mMobileBack.setVisibility(overlay ? View.GONE : View.VISIBLE);
+        RelativeLayout.LayoutParams lp = (RelativeLayout.LayoutParams) mMobileContent.getLayoutParams();
+        int top = mMobileOriginalTopMargin + (overlay ? 0 : dp(48));
+        if (lp.topMargin != top) {
+            lp.topMargin = top;
+            mMobileContent.setLayoutParams(lp);
+        }
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private void installMobileNavigation() {
+        if (AdaptiveDeviceDetector.detect(this) == AdaptiveDevicePolicy.Mode.TV) return;
+        View content = findViewById(R.id.app_settings_fragment);
+        if (content == null || !(content.getParent() instanceof RelativeLayout)
+                || !(content.getLayoutParams() instanceof RelativeLayout.LayoutParams)) return;
+        mMobileContent = content;
+        mMobileOriginalTopMargin = ((RelativeLayout.LayoutParams) content.getLayoutParams()).topMargin;
+        RelativeLayout parent = (RelativeLayout) content.getParent();
+        mMobileBack = new ImageButton(this);
+        mMobileBack.setImageResource(R.drawable.deo_mobile_back);
+        mMobileBack.setContentDescription(getString(R.string.deo_mobile_player_back));
+        TypedValue ripple = new TypedValue();
+        if (getTheme().resolveAttribute(android.R.attr.selectableItemBackground, ripple, true)) {
+            mMobileBack.setBackgroundResource(ripple.resourceId);
+        }
+        mMobileBack.setPadding(dp(12), dp(12), dp(12), dp(12));
+        mMobileBack.setOnClickListener(v -> {
+            if (mFragment != null && mFragment.canGoBack()) mFragment.goBack();
+            else finish();
+        });
+        RelativeLayout.LayoutParams lp = new RelativeLayout.LayoutParams(dp(48), dp(48));
+        lp.addRule(RelativeLayout.ALIGN_PARENT_START);
+        lp.addRule(RelativeLayout.ALIGN_PARENT_TOP);
+        parent.addView(mMobileBack, lp);
+        updateMobileNavigation(mFragment != null && mFragment.isOverlay());
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -32,6 +85,7 @@ public class AppDialogActivity extends MotherActivity {
         // Can't use getSupportFragmentManager because AppDialogFragment isn't subclass of androidx fragment
         mFragment = (AppDialogFragment) getFragmentManager().findFragmentById(R.id.app_settings_fragment);
 
+        installMobileNavigation();
         mGlobalKeyTranslator = new PlayerKeyTranslator(this);
         mGlobalKeyTranslator.apply();
     }
