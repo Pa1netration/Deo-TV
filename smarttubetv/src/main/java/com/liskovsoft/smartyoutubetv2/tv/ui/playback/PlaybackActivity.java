@@ -92,6 +92,7 @@ public class PlaybackActivity extends LeanbackActivity {
         if (mobileControls != null && mobileControls.contains(event)) {
             return super.dispatchTouchEvent(event);
         }
+        if (mobileControls != null && mobileControls.videoTouch(event)) return true;
         if (mPlaybackFragment != null) {
             mPlaybackFragment.onDispatchTouchEvent(event);
         }

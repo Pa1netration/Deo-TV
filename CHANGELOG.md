@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.8.13.1 — Mobile Player Layout Repair
+
+- Align normal portrait video to the top and place touch controls near the measured video bounds.
+- Match subtitle bounds to the portrait surface; restore original layout for landscape, legacy controls, Shorts and PiP.
+- Use rounded controls, title/author metadata and a single default control panel; More retains original controls.
+- TV and playback engine unchanged. Android build and device acceptance pending.
+
 ## 1.8.13 — Mobile touch player preview
 
 - Add optional touch playback controls, seek and orientation on mobile/tablet.
