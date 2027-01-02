@@ -62,7 +62,7 @@ public class AboutSettingsPresenter extends BasePresenter<Void> {
             appendLinks(settingsPresenter);
         }
 
-        settingsPresenter.showDialog(mainTitle);
+        settingsPresenter.showDismissibleDialog(mainTitle);
     }
 
     public void showUpdates() {
@@ -70,7 +70,7 @@ public class AboutSettingsPresenter extends BasePresenter<Void> {
         appendUpdateCheckButton(settingsPresenter);
         appendAutoUpdateSwitch(settingsPresenter);
         appendUpdateChangelogButton(settingsPresenter);
-        settingsPresenter.showDialog(String.format("%s — %s",
+        settingsPresenter.showDismissibleDialog(String.format("%s — %s",
                 getContext().getString(R.string.deo_update_center),
                 AppInfoHelpers.getAppVersionName(getContext())));
     }

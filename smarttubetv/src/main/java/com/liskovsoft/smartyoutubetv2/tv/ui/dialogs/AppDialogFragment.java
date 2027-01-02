@@ -45,6 +45,14 @@ public class AppDialogFragment extends LeanbackSettingsFragment implements AppDi
     private boolean mIsOverlay;
     private boolean mIsPaused;
     private int mId;
+    private final java.util.WeakHashMap<Fragment, Boolean> mOutsideDismiss = new java.util.WeakHashMap<>();
+    private Boolean mOpeningOutsideDismiss;
+
+    boolean allowsOutsideDismiss() {
+        if (mIsOverlay || mIsPaused || !isResumed()) return false;
+        Fragment current = getChildFragmentManager().findFragmentByTag(PREFERENCE_FRAGMENT_TAG);
+        return current != null && Boolean.TRUE.equals(mOutsideDismiss.get(current));
+    }
 
     private static final String PREFERENCE_FRAGMENT_TAG =
             "androidx.leanback.preference.LeanbackSettingsFragment.PREFERENCE_FRAGMENT";
@@ -137,6 +145,8 @@ public class AppDialogFragment extends LeanbackSettingsFragment implements AppDi
         }
         mId = id;
 
+        mOpeningOutsideDismiss = mPresenter.allowsOutsideDismiss();
+        try {
         if (isExpandable && categories != null && categories.size() == 1) {
             OptionCategory category = categories.get(0);
             if (category.options != null) {
@@ -145,6 +155,9 @@ public class AppDialogFragment extends LeanbackSettingsFragment implements AppDi
         } else {
             AppPreferenceFragment fragment = buildPreferenceFragment(categories, title);
             startPreferenceFragment(fragment);
+        }
+        } finally {
+            mOpeningOutsideDismiss = null;
         }
     }
 
@@ -224,6 +237,8 @@ public class AppDialogFragment extends LeanbackSettingsFragment implements AppDi
      */
     @Override
     public void startPreferenceFragment(@NonNull Fragment fragment) {
+        mOutsideDismiss.put(fragment, mOpeningOutsideDismiss != null
+                ? mOpeningOutsideDismiss : allowsOutsideDismiss());
         final FragmentTransaction transaction = getChildFragmentManager().beginTransaction();
         final Fragment prevFragment =
                 getChildFragmentManager().findFragmentByTag(PREFERENCE_FRAGMENT_TAG);

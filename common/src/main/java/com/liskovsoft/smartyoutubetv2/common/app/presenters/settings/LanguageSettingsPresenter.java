@@ -42,7 +42,7 @@ public class LanguageSettingsPresenter extends BasePresenter<Void> {
         appendLanguageCategory(settingsPresenter);
         appendCountryCategory(settingsPresenter);
 
-        settingsPresenter.showDialog(getContext().getString(R.string.settings_language_country), mOnFinish);
+        settingsPresenter.showDismissibleDialog(getContext().getString(R.string.settings_language_country), mOnFinish);
     }
 
     private void appendLanguageCategory(AppDialogPresenter settingsPresenter) {

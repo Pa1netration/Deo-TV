@@ -39,7 +39,7 @@ public class AboutSimpleSettingsPresenter extends BasePresenter<Void> {
 
         appendInstallBridge(settingsPresenter);
 
-        settingsPresenter.showDialog(mainTitle);
+        settingsPresenter.showDismissibleDialog(mainTitle);
     }
 
     private void appendAutoUpdateSwitch(AppDialogPresenter settingsPresenter) {

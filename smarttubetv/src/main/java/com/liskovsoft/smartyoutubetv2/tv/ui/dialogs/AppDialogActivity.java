@@ -5,8 +5,14 @@ import android.content.pm.ActivityInfo;
 import android.os.Build.VERSION;
 import android.os.Bundle;
 import android.view.KeyEvent;
+import android.view.MotionEvent;
+import android.view.ViewConfiguration;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Gravity;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.RelativeLayout;
 import android.util.TypedValue;
@@ -34,13 +40,170 @@ public class AppDialogActivity extends MotherActivity {
     private ImageButton mMobileBack;
     private View mMobileContent;
     private int mMobileOriginalTopMargin;
+    private boolean mOutsideTouch;
+    private boolean mOutsideTap;
+    private float mOutsideX, mOutsideY;
+    private View mOutsidePanel;
+    private RelativeLayout mMobileRoot;
+    private View mCenteredPanel;
+    private FrameLayout.LayoutParams mOriginalPanelParams;
+    private Drawable mOriginalPanelBackground, mOriginalRootBackground;
+    private int mPanelLeft, mPanelTop, mPanelRight, mPanelBottom;
+    private boolean mOriginalClip;
+    private boolean mCentered;
+    private final android.view.ViewTreeObserver.OnGlobalLayoutListener mDialogLayout = this::refreshCenteredDialog;
+
+    // Only opt-in ordinary dialogs receive the new chrome. Do not change protected
+    // confirmation screens or transient playback notifications.
+    private void refreshCenteredDialog() {
+        if (mMobileRoot == null || mMobileBack == null || mFragment == null) return;
+        View panel = findViewById(R.id.settings_preference_fragment_container);
+        boolean eligible = mFragment.allowsOutsideDismiss() && !mFragment.isOverlay()
+                && panel != null && panel.getLayoutParams() instanceof FrameLayout.LayoutParams;
+        if (!eligible) {
+            restoreCenteredDialog();
+            return;
+        }
+        if (mCenteredPanel != null && mCenteredPanel != panel) restoreCenteredDialog();
+        int width = mMobileRoot.getWidth(), height = mMobileRoot.getHeight();
+        if (width <= dp(96) || height <= dp(120)) return;
+        if (!mCentered) {
+            mCenteredPanel = panel;
+            mOriginalPanelParams = new FrameLayout.LayoutParams((FrameLayout.LayoutParams) panel.getLayoutParams());
+            mOriginalPanelBackground = panel.getBackground();
+            mOriginalRootBackground = mMobileRoot.getBackground();
+            mPanelLeft = panel.getPaddingLeft(); mPanelTop = panel.getPaddingTop();
+            mPanelRight = panel.getPaddingRight(); mPanelBottom = panel.getPaddingBottom();
+            mOriginalClip = panel.getClipToOutline();
+            mCentered = true;
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(0xFF222532);
+            bg.setCornerRadius(dp(20));
+            panel.setBackground(bg);
+            panel.setClipToOutline(true);
+            panel.setPadding(0, dp(48), 0, 0);
+            mMobileRoot.setBackgroundColor(0x99000000);
+            mMobileBack.setImageResource(R.drawable.deo_mobile_dialog_close);
+            mMobileBack.setContentDescription(getString(R.string.deo_mobile_dialog_close));
+        }
+        // The original top margin reserved space for the old Back button. Center
+        // within the entire available content area instead.
+        RelativeLayout.LayoutParams content = (RelativeLayout.LayoutParams) mMobileContent.getLayoutParams();
+        if (content.topMargin != mMobileOriginalTopMargin) {
+            content.topMargin = mMobileOriginalTopMargin;
+            mMobileContent.setLayoutParams(content);
+        }
+        int availableWidth = mMobileContent.getWidth();
+        int availableHeight = mMobileContent.getHeight();
+        if (availableWidth <= dp(96) || availableHeight <= dp(120)) return;
+        int w = Math.min(dp(480), Math.round(availableWidth * .90f));
+        int h = Math.round(availableHeight * (availableWidth > availableHeight ? .85f : .72f));
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) panel.getLayoutParams();
+        if (lp.width != w || lp.height != h || lp.gravity != Gravity.CENTER
+                || lp.leftMargin != 0 || lp.rightMargin != 0 || lp.topMargin != 0 || lp.bottomMargin != 0) {
+            FrameLayout.LayoutParams centered = new FrameLayout.LayoutParams(w, h, Gravity.CENTER);
+            panel.setLayoutParams(centered);
+            return; // Wait for the panel's actual position before placing X.
+        }
+        int[] origin = new int[2], bounds = new int[2];
+        mMobileRoot.getLocationOnScreen(origin);
+        panel.getLocationOnScreen(bounds);
+        int x = bounds[0] - origin[0] + panel.getWidth() - dp(48);
+        int y = bounds[1] - origin[1];
+        RelativeLayout.LayoutParams close = (RelativeLayout.LayoutParams) mMobileBack.getLayoutParams();
+        if (close.leftMargin != x || close.topMargin != y || close.getRule(RelativeLayout.ALIGN_PARENT_START) != 0) {
+            close = new RelativeLayout.LayoutParams(dp(48), dp(48));
+            close.addRule(RelativeLayout.ALIGN_PARENT_LEFT);
+            close.addRule(RelativeLayout.ALIGN_PARENT_TOP);
+            close.leftMargin = x;
+            close.topMargin = y;
+            mMobileBack.setLayoutParams(close);
+        }
+    }
+
+    private void restoreCenteredDialog() {
+        if (!mCentered) return;
+        mCentered = false;
+        if (mCenteredPanel != null) {
+            mCenteredPanel.setLayoutParams(mOriginalPanelParams);
+            mCenteredPanel.setBackground(mOriginalPanelBackground);
+            mCenteredPanel.setPadding(mPanelLeft, mPanelTop, mPanelRight, mPanelBottom);
+            mCenteredPanel.setClipToOutline(mOriginalClip);
+        }
+        mCenteredPanel = null;
+        mMobileRoot.setBackground(mOriginalRootBackground);
+        mMobileBack.setImageResource(R.drawable.deo_mobile_back);
+        mMobileBack.setContentDescription(getString(R.string.deo_mobile_player_back));
+        RelativeLayout.LayoutParams lp = new RelativeLayout.LayoutParams(dp(48), dp(48));
+        lp.addRule(RelativeLayout.ALIGN_PARENT_START);
+        lp.addRule(RelativeLayout.ALIGN_PARENT_TOP);
+        mMobileBack.setLayoutParams(lp);
+        updateMobileNavigation(mFragment != null && mFragment.isOverlay());
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (mMobileRoot != null && mMobileRoot.getViewTreeObserver().isAlive()) {
+            mMobileRoot.getViewTreeObserver().removeOnGlobalLayoutListener(mDialogLayout);
+        }
+        super.onDestroy();
+    }
+
+
+    private boolean containsScreenPoint(View view, float x, float y) {
+        if (view == null || !view.isShown() || view.getWidth() <= 0 || view.getHeight() <= 0) return false;
+        int[] xy = new int[2];
+        view.getLocationOnScreen(xy);
+        return x >= xy[0] && x < xy[0] + view.getWidth()
+                && y >= xy[1] && y < xy[1] + view.getHeight();
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent event) {
+        int action = event.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) {
+            mOutsideTouch = false;
+            mOutsideTap = false;
+            mOutsidePanel = null;
+            if (mMobileBack != null && mFragment != null && mFragment.allowsOutsideDismiss()) {
+                View panel = findViewById(R.id.settings_preference_fragment_container);
+                float x = event.getRawX(), y = event.getRawY();
+                if (panel != null && panel.isShown() && panel.getWidth() > 0 && panel.getHeight() > 0
+                        && !containsScreenPoint(panel, x, y) && !containsScreenPoint(mMobileBack, x, y)) {
+                    mOutsideTouch = mOutsideTap = true;
+                    mOutsideX = x;
+                    mOutsideY = y;
+                    mOutsidePanel = panel;
+                    return true;
+                }
+            }
+        }
+        if (!mOutsideTouch) return super.dispatchTouchEvent(event);
+        float dx = event.getRawX() - mOutsideX, dy = event.getRawY() - mOutsideY;
+        int slop = ViewConfiguration.get(this).getScaledTouchSlop();
+        if (event.getPointerCount() != 1 || dx * dx + dy * dy > (float) slop * slop) mOutsideTap = false;
+        if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+            boolean dismiss = action == MotionEvent.ACTION_UP && mOutsideTap
+                    && mFragment != null && mFragment.allowsOutsideDismiss()
+                    && mOutsidePanel == findViewById(R.id.settings_preference_fragment_container)
+                    && !containsScreenPoint(mOutsidePanel, event.getRawX(), event.getRawY());
+            mOutsideTouch = mOutsideTap = false;
+            mOutsidePanel = null;
+            if (dismiss) {
+                if (mFragment.canGoBack()) mFragment.goBack();
+                else finish();
+            }
+        }
+        // Consume the complete outside gesture; never activate the underlying page.
+        return true;
+    }
 
     /** Keep transient playback notifications untouched. */
     void updateMobileNavigation(boolean overlay) {
         if (mMobileBack == null || mMobileContent == null) return;
         mMobileBack.setVisibility(overlay ? View.GONE : View.VISIBLE);
         RelativeLayout.LayoutParams lp = (RelativeLayout.LayoutParams) mMobileContent.getLayoutParams();
-        int top = mMobileOriginalTopMargin + (overlay ? 0 : dp(48));
+        int top = mMobileOriginalTopMargin + (overlay || mCentered ? 0 : dp(48));
         if (lp.topMargin != top) {
             lp.topMargin = top;
             mMobileContent.setLayoutParams(lp);
@@ -59,6 +222,7 @@ public class AppDialogActivity extends MotherActivity {
         mMobileContent = content;
         mMobileOriginalTopMargin = ((RelativeLayout.LayoutParams) content.getLayoutParams()).topMargin;
         RelativeLayout parent = (RelativeLayout) content.getParent();
+        mMobileRoot = parent;
         mMobileBack = new ImageButton(this);
         mMobileBack.setImageResource(R.drawable.deo_mobile_back);
         mMobileBack.setContentDescription(getString(R.string.deo_mobile_player_back));
@@ -68,6 +232,7 @@ public class AppDialogActivity extends MotherActivity {
         }
         mMobileBack.setPadding(dp(12), dp(12), dp(12), dp(12));
         mMobileBack.setOnClickListener(v -> {
+            if (mCentered && (mFragment == null || !mFragment.allowsOutsideDismiss())) return;
             if (mFragment != null && mFragment.canGoBack()) mFragment.goBack();
             else finish();
         });
@@ -75,6 +240,7 @@ public class AppDialogActivity extends MotherActivity {
         lp.addRule(RelativeLayout.ALIGN_PARENT_START);
         lp.addRule(RelativeLayout.ALIGN_PARENT_TOP);
         parent.addView(mMobileBack, lp);
+        if (VERSION.SDK_INT >= 21) parent.getViewTreeObserver().addOnGlobalLayoutListener(mDialogLayout);
         updateMobileNavigation(mFragment != null && mFragment.isOverlay());
     }
 

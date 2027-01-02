@@ -85,7 +85,7 @@ public class PlayerSettingsPresenter extends BasePresenter<Void> {
         appendMiscCategory(settingsPresenter);
         appendDeveloperCategory(settingsPresenter);
 
-        settingsPresenter.showDialog(getContext().getString(R.string.settings_player), mOnFinish);
+        settingsPresenter.showDismissibleDialog(getContext().getString(R.string.settings_player), mOnFinish);
     }
 
     private void appendOKButtonCategory(AppDialogPresenter settingsPresenter) {
@@ -192,7 +192,7 @@ public class PlayerSettingsPresenter extends BasePresenter<Void> {
             settingsPresenter2.appendCategory(AppDialogUtil.createSpeedListCategory(getContext(), null));
             settingsPresenter2.appendCategory(AppDialogUtil.createRememberSpeedCategory(getContext()));
             settingsPresenter2.appendCategory(AppDialogUtil.createSpeedMiscCategory(getContext()));
-            settingsPresenter2.showDialog(getContext().getString(R.string.video_speed));
+            settingsPresenter2.showDismissibleDialog(getContext().getString(R.string.video_speed));
         }));
     }
 

@@ -33,7 +33,7 @@ public class SubtitleSettingsPresenter extends BasePresenter<Void> {
         appendSubtitleSizeCategory(settingsPresenter);
         appendSubtitlePositionCategory(settingsPresenter);
 
-        settingsPresenter.showDialog(getContext().getString(R.string.subtitle_category_title));
+        settingsPresenter.showDismissibleDialog(getContext().getString(R.string.subtitle_category_title));
     }
 
     //private void appendSubtitleLanguageCategory(AppSettingsPresenter settingsPresenter) {

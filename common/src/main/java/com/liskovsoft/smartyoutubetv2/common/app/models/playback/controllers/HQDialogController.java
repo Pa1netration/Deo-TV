@@ -60,7 +60,7 @@ public class HQDialogController extends BasePlayerController {
         appendOptions(mCategoriesInt);
         appendOptions(mCategories);
 
-        mAppDialogPresenter.showDialog(getContext().getString(R.string.playback_settings), this::onDialogHide);
+        mAppDialogPresenter.showDismissibleDialog(getContext().getString(R.string.playback_settings), this::onDialogHide);
     }
 
     private void addQualityCategories() {

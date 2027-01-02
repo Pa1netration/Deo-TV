@@ -130,7 +130,7 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
         appendRemoveSearchTagButton(settingsPresenter, item);
         appendClearSearchHistoryButton(settingsPresenter);
 
-        settingsPresenter.showDialog(getContext().getString(R.string.settings_search));
+        settingsPresenter.showDismissibleDialog(getContext().getString(R.string.settings_search));
     }
 
     private void appendRemoveSearchTagButton(AppDialogPresenter settingsPresenter, Tag item) {
@@ -342,7 +342,7 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
         appendSortByCategory(settingsPresenter);
         appendClearSearchHistoryButton(settingsPresenter);
 
-        settingsPresenter.showDialog(getContext().getString(R.string.settings_search));
+        settingsPresenter.showDismissibleDialog(getContext().getString(R.string.settings_search));
     }
 
     private void appendFilterByDateCategory(AppDialogPresenter settingsPresenter) {

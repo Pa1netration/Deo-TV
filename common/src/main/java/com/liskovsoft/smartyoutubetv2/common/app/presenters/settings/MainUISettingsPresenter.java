@@ -66,7 +66,7 @@ public class MainUISettingsPresenter extends BasePresenter<Void> {
         //appendTimeFormatCategory(settingsPresenter);
         appendMiscCategory(settingsPresenter);
 
-        settingsPresenter.showDialog(getContext().getString(R.string.dialog_main_ui), mOnFinish);
+        settingsPresenter.showDismissibleDialog(getContext().getString(R.string.dialog_main_ui), mOnFinish);
     }
 
     private void appendTopButtonsCategory(AppDialogPresenter settingsPresenter) {

@@ -38,7 +38,7 @@ public class UIScaleSettingsPresenter extends BasePresenter<Void> {
         appendScaleUI(settingsPresenter);
         appendVideoGridScale(settingsPresenter);
 
-        settingsPresenter.showDialog(getContext().getString(R.string.settings_ui_scale), mOnFinish);
+        settingsPresenter.showDismissibleDialog(getContext().getString(R.string.settings_ui_scale), mOnFinish);
     }
 
     private void appendVideoGridScale(AppDialogPresenter settingsPresenter) {

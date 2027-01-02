@@ -37,6 +37,7 @@ public class AppDialogPresenter extends BasePresenter<AppDialogView> {
     private boolean mBackupIsTransparent;
     private boolean mBackupIsOverlay;
     private boolean mBackupIsExpandable;
+    private boolean mBackupOutsideDismiss;
 
     public AppDialogPresenter(Context context) {
         super(context);
@@ -68,6 +69,7 @@ public class AppDialogPresenter extends BasePresenter<AppDialogView> {
         mTimeoutMs = 0;
         mHandler.removeCallbacks(mCloseDialog);
         resetData();
+        mBackupOutsideDismiss = false;
         mBackupCategories = null; // Mem leak fix (UiOption callback holds PlaybackActivity)
         mOnStart.clear();
         mOnFinish.clear();
@@ -122,10 +124,28 @@ public class AppDialogPresenter extends BasePresenter<AppDialogView> {
     }
 
     public void showDialog(CharSequence dialogTitle, Runnable onFinish) {
+        showDialogInternal(dialogTitle, onFinish, false);
+    }
+
+    /** Explicit opt-in for ordinary panels; confirmation dialogs remain unchanged. */
+    public void showDismissibleDialog(CharSequence title) {
+        showDismissibleDialog(title, null);
+    }
+
+    public void showDismissibleDialog(CharSequence title, Runnable onFinish) {
+        showDialogInternal(title, onFinish, true);
+    }
+
+    public boolean allowsOutsideDismiss() {
+        return mBackupOutsideDismiss && !mBackupIsOverlay;
+    }
+
+    private void showDialogInternal(CharSequence dialogTitle, Runnable onFinish, boolean outsideDismiss) {
         mTitle = dialogTitle;
         mOnFinish.add(onFinish);
         
         backupData(); // overlapped dialog fix
+        mBackupOutsideDismiss = outsideDismiss;
         resetData(); // prepare to new call
 
         if (getView() != null) {

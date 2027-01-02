@@ -79,7 +79,7 @@ public class AccountSelectionPresenter extends BasePresenter<Void> {
 
         appendAccountSelection(accounts, icons, dialogPresenter);
 
-        dialogPresenter.showDialog(getContext().getString(R.string.settings_accounts), this::unhold);
+        dialogPresenter.showDismissibleDialog(getContext().getString(R.string.settings_accounts), this::unhold);
     }
 
     private void appendAccountSelection(List<Account> accounts, List<Drawable> icons, AppDialogPresenter settingsPresenter) {

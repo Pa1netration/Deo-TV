@@ -1,3 +1,15 @@
+# Deo TV 1.8.20.2 - Aurora Centered Dialog
+
+- Center opt-in mobile panels with rounded corners, dim background and close icon.
+- Keep outside-dismiss and original nested Back semantics. Protected dialogs and TV unchanged by design.
+- Android runtime verification pending.
+
+# Deo TV 1.8.20.1 — Smart Dialog Dismiss
+
+- Mobile ordinary panels: tap outside to return one level or close.
+- Confirmation and unclassified dialogs retain original behaviour.
+- Android TV unchanged; no updater or safety engine changes.
+
 # Changelog
 
 ## 1.8.20 — Aurora Adaptive UX 3.0 Final UI Polish
