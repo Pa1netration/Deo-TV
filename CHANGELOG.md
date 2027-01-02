@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.8.12.1 — Mobile UI Repair
+
+- Restore non-overlapping system bars on mobile browse.
+- Replace default TV button styling with Aurora ripple controls and compact overlay drawer.
+- Remove duplicate Settings; retain original guarded settings route.
+- Keep shared feed, authentication, safety, signing and TV UI unchanged.
+
 ## 1.8.12 — Mobile Home & Adaptive Feed
 
 - Route mobile and tablet launch through the original SplashPresenter into a native BrowseView.

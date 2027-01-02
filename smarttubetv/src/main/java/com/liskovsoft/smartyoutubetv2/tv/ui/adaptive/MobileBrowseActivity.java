@@ -5,6 +5,9 @@ import android.content.Intent;
 import android.os.Build;
 import android.view.WindowManager;
 import android.graphics.Color;
+import android.content.res.ColorStateList;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.text.TextUtils;
@@ -63,7 +66,7 @@ public final class MobileBrowseActivity extends LeanbackActivity implements Brow
     private SettingsGroup settings;
     private ErrorFragmentData error;
     private boolean menuOpen, loading, destroyed, resumed;
-    private FrameLayout body;
+    private FrameLayout body, menuOverlay;
     private LinearLayout nav, menuPanel;
     private ScrollView menuScroll;
     private RecyclerView feed;
@@ -97,18 +100,32 @@ public final class MobileBrowseActivity extends LeanbackActivity implements Brow
             if (Build.VERSION.SDK_INT >= 21) finishAndRemoveTask(); else super.finishReally();
             return;
         }
-        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
-        getWindow().getDecorView().setSystemUiVisibility(0);
-        getWindow().setStatusBarColor(BG);
-        getWindow().setNavigationBarColor(PANEL);
+        applyMobileSystemBars();
         buildShell();
         presenter = BrowsePresenter.instance(this);
         presenter.setView(this);
         presenter.onViewInitialized();
     }
 
+    private void applyMobileSystemBars() {
+        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN |
+                WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS |
+                WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION |
+                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS |
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN |
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_OVERSCAN);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+        getWindow().getDecorView().setSystemUiVisibility(0);
+        getWindow().setStatusBarColor(BG);
+        getWindow().setNavigationBarColor(PANEL);
+    }
+    @Override public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus && body != null) applyMobileSystemBars();
+    }
     @Override protected void onResume() {
         super.onResume();
+        applyMobileSystemBars();
         if (presenter == null) return;
         resumed = true;
         if (presenter.getView() != this) {
@@ -136,7 +153,12 @@ public final class MobileBrowseActivity extends LeanbackActivity implements Brow
     }
     @Override public void onConfigurationChanged(Configuration config) {
         super.onConfigurationChanged(config);
+        applyMobileSystemBars();
         if (grid != null) { grid.setSpanCount(columns()); adapter.notifyDataSetChanged(); }
+        if (menuScroll != null) {
+            FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) menuScroll.getLayoutParams();
+            params.width = drawerWidth(); menuScroll.setLayoutParams(params);
+        }
     }
 
     private boolean locked() {
@@ -165,14 +187,34 @@ public final class MobileBrowseActivity extends LeanbackActivity implements Brow
     private TextView label(String value, int sp, int color) {
         TextView v = new TextView(this); v.setText(value); v.setTextSize(sp); v.setTextColor(color); return v;
     }
+    private GradientDrawable rounded(int color, int radius) {
+        GradientDrawable d = new GradientDrawable(); d.setColor(color); d.setCornerRadius(dp(radius)); return d;
+    }
+    private void styleButton(Button b, boolean active) {
+        b.setBackgroundTintList(null);
+        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33ffffff),
+                rounded(active ? 0xff393063 : Color.TRANSPARENT, 10), rounded(Color.WHITE, 10)));
+        b.setTextColor(new ColorStateList(new int[][] {new int[] {-android.R.attr.state_enabled}, new int[] {}},
+                new int[] {0xff778197, active ? ACCENT : Color.WHITE}));
+    }
     private Button button(String name, Runnable action) {
-        Button b = new Button(this); b.setText(name); b.setAllCaps(false); b.setTextColor(Color.WHITE);
-        b.setTextSize(14); b.setMinHeight(dp(48)); b.setMinimumHeight(dp(48)); b.setMinWidth(0); b.setMinimumWidth(0);
-        b.setPadding(dp(6), dp(4), dp(6), dp(4)); b.setOnClickListener(v -> action.run()); return b;
+        Button b = new Button(this); b.setText(name); b.setAllCaps(false); b.setTextSize(14);
+        b.setMinHeight(dp(48)); b.setMinimumHeight(dp(48)); b.setMinWidth(0); b.setMinimumWidth(0);
+        b.setPadding(dp(10), dp(4), dp(10), dp(4)); styleButton(b, false);
+        b.setOnClickListener(v -> action.run()); return b;
+    }
+    private int drawerWidth() {
+        return Math.min(dp(320), Math.round(getResources().getDisplayMetrics().widthPixels * 0.85f));
+    }
+    private void drawerItem(Button b, boolean active) {
+        b.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        styleButton(b, active);
+        menuPanel.addView(b, new LinearLayout.LayoutParams(-1, dp(48)));
     }
     private void buildShell() {
-        LinearLayout root = vertical(); root.setBackgroundColor(BG);
+        LinearLayout root = vertical(); root.setBackgroundColor(BG); root.setFitsSystemWindows(true);
         LinearLayout top = new LinearLayout(this); top.setGravity(Gravity.CENTER_VERTICAL); top.setBackgroundColor(PANEL);
+        top.setPadding(dp(4), 0, dp(4), 0);
         menuButton = button("☰", () -> setMenu(!menuOpen)); top.addView(menuButton, new LinearLayout.LayoutParams(dp(48), dp(56)));
         TextView brand = label("Deo TV", 20, Color.WHITE); brand.setTypeface(null, Typeface.BOLD);
         top.addView(brand, new LinearLayout.LayoutParams(0, -2, 1));
@@ -193,10 +235,16 @@ public final class MobileBrowseActivity extends LeanbackActivity implements Brow
         }});
         adapter = new FeedAdapter(); feed.setLayoutManager(grid); feed.setAdapter(adapter); feed.setItemAnimator(null);
         body.addView(feed, new FrameLayout.LayoutParams(-1,-1));
-        menuScroll = new ScrollView(this); menuScroll.setBackgroundColor(PANEL); menuPanel = vertical();
-        menuScroll.addView(menuPanel); menuScroll.setVisibility(View.GONE); body.addView(menuScroll,new FrameLayout.LayoutParams(-1,-1));
-        nav = new LinearLayout(this); nav.setBackgroundColor(PANEL); root.addView(nav,new LinearLayout.LayoutParams(-1,-2));
-        setContentView(root); setMenu(false);
+        menuOverlay = new FrameLayout(this); menuOverlay.setBackgroundColor(0x99000000);
+        menuOverlay.setOnClickListener(v -> setMenu(false));
+        menuScroll = new ScrollView(this); menuScroll.setBackgroundColor(PANEL); menuScroll.setClickable(true);
+        menuPanel = vertical(); menuPanel.setPadding(dp(8), dp(8), dp(8), dp(8));
+        menuPanel.setClickable(true); menuScroll.addView(menuPanel);
+        menuOverlay.addView(menuScroll, new FrameLayout.LayoutParams(drawerWidth(), -1, Gravity.START));
+        menuOverlay.setVisibility(View.GONE); body.addView(menuOverlay,new FrameLayout.LayoutParams(-1,-1));
+        nav = new LinearLayout(this); nav.setBackgroundColor(PANEL); nav.setPadding(dp(4), dp(4), dp(4), dp(4));
+        root.addView(nav,new LinearLayout.LayoutParams(-1,-2));
+        setContentView(root); applyMobileSystemBars(); root.requestApplyInsets(); setMenu(false);
     }
     private void guarded(Runnable action) {
         if (!liveView()) return;
@@ -228,8 +276,8 @@ public final class MobileBrowseActivity extends LeanbackActivity implements Brow
         menuOpen = open && !locked();
         menuButton.setText(menuOpen ? "×" : "☰");
         menuButton.setContentDescription(getString(menuOpen ? R.string.deo_nav_close : R.string.deo_nav_menu));
-        feed.setVisibility(menuOpen ? View.GONE : View.VISIBLE);
-        menuScroll.setVisibility(menuOpen ? View.VISIBLE : View.GONE);
+        feed.setImportantForAccessibility(menuOpen ? View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS : View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+        menuOverlay.setVisibility(menuOpen ? View.VISIBLE : View.GONE);
         updateNav();
     }
     private void updateNav() {
@@ -237,22 +285,23 @@ public final class MobileBrowseActivity extends LeanbackActivity implements Brow
         nav.removeAllViews(); menuPanel.removeAllViews();
         if (locked()) return;
         quick(MediaGroup.TYPE_HOME, R.string.deo_nav_home); quick(MediaGroup.TYPE_SHORTS,R.string.deo_nav_shorts); quick(MediaGroup.TYPE_HISTORY,R.string.deo_nav_history);
-        Button m = button(getString(R.string.deo_nav_menu), () -> setMenu(!menuOpen)); nav.addView(m,new LinearLayout.LayoutParams(0,-2,1));
+        Button m = button(getString(R.string.deo_nav_menu), () -> setMenu(!menuOpen)); m.setTextSize(12);
+        styleButton(m, menuOpen); nav.addView(m,new LinearLayout.LayoutParams(0,dp(48),1));
         for (BrowseSection s : sections) {
             if (!permittedSection(s)) continue;
-            Button b = button(s.getTitle(), () -> choose(s.getId())); b.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
-            b.setTextColor(selected != null && selected.getId()==s.getId()?ACCENT:Color.WHITE); menuPanel.addView(b,new LinearLayout.LayoutParams(-1,-2));
+            // Keep the original Settings section (including its guarded settings items) if present.
+            drawerItem(button(s.getTitle(), () -> choose(s.getId())), selected != null && selected.getId()==s.getId());
         }
-        if (!childMode()) menuPanel.addView(button(getString(R.string.deo_nav_search), this::openSearch));
-        menuPanel.addView(button(getString(R.string.deo_nav_account), () -> guarded(() -> AccountSelectionPresenter.instance(this).nextAccountOrDialog())));
-        menuPanel.addView(button(getString(R.string.deo_nav_settings), () -> guardedSettings(() -> GeneralSettingsPresenter.instance(this).show())));
-        menuPanel.addView(button(getString(R.string.deo_nav_update), () -> guardedSettings(() -> AboutSettingsPresenter.instance(this).show())));
-        menuPanel.addView(button(getString(R.string.deo_nav_about), () -> guardedSettings(() -> AboutSettingsPresenter.instance(this).show())));
+        if (!childMode()) drawerItem(button(getString(R.string.deo_nav_search), this::openSearch), false);
+        drawerItem(button(getString(R.string.deo_nav_account), () -> guarded(() -> AccountSelectionPresenter.instance(this).nextAccountOrDialog())), false);
+        if (find(MediaGroup.TYPE_SETTINGS)<0) drawerItem(button(getString(R.string.deo_nav_settings), () -> guardedSettings(() -> GeneralSettingsPresenter.instance(this).show())), false);
+        drawerItem(button(getString(R.string.deo_nav_update), () -> guardedSettings(() -> AboutSettingsPresenter.instance(this).show())), false);
+        drawerItem(button(getString(R.string.deo_nav_about), () -> guardedSettings(() -> AboutSettingsPresenter.instance(this).show())), false);
     }
     private void quick(int id,int name) {
         Button b=button(getString(name), () -> choose(id)); b.setTextSize(12);
-        b.setTextColor(selected!=null && selected.getId()==id && !menuOpen?ACCENT:Color.WHITE);
-        b.setEnabled(find(id)>=0 && permittedSection(sections.get(find(id)))); nav.addView(b,new LinearLayout.LayoutParams(0,-2,1));
+        styleButton(b, selected!=null && selected.getId()==id && !menuOpen);
+        b.setEnabled(find(id)>=0 && permittedSection(sections.get(find(id)))); nav.addView(b,new LinearLayout.LayoutParams(0,dp(48),1));
     }
     private int find(int id) { for(int i=0;i<sections.size();i++) if(sections.get(i).getId()==id) return i; return -1; }
     private void choose(int id) { if (!locked() && liveView()) {int index=find(id); if(index>=0 && permittedSection(sections.get(index))) selectSection(index,true);} }
@@ -369,7 +418,10 @@ public final class MobileBrowseActivity extends LeanbackActivity implements Brow
         TextView title=label(video.getTitle(),16,Color.WHITE);title.setMaxLines(2);title.setEllipsize(TextUtils.TruncateAt.END);card.addView(title);
         if(!TextUtils.isEmpty(video.getAuthor()))card.addView(label(video.getAuthor(),13,MUTED));
         if(!TextUtils.isEmpty(video.badge))card.addView(label(video.badge,12,ACCENT));
-        card.setFocusable(true);card.setContentDescription(video.getTitle());card.setOnClickListener(v -> openVideo(video));
+        card.setFocusable(true);card.setFocusableInTouchMode(false);
+        if (Build.VERSION.SDK_INT >= 26) card.setDefaultFocusHighlightEnabled(!card.isInTouchMode());
+        card.setBackground(new RippleDrawable(ColorStateList.valueOf(0x22ffffff), rounded(Color.TRANSPARENT, 10), rounded(Color.WHITE, 10)));
+        card.setContentDescription(video.getTitle());card.setOnClickListener(v -> openVideo(video));
         card.setOnLongClickListener(v -> {if(liveView()&&allowed(video)){presenter.onVideoItemLongClicked(video);return true;}return false;});
     }
     private void clearCardImages(View v) {
