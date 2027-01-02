@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="deo_mobile_search_clear">Padam carian</string>
+    <string name="deo_search_recent_suggestions">Carian terkini &amp; cadangan</string>
+    <string name="deo_search_tag_manage">Urus sejarah carian</string>
 </resources>

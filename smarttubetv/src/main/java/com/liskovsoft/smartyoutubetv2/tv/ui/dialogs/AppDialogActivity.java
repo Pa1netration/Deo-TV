@@ -85,6 +85,8 @@ public class AppDialogActivity extends MotherActivity {
             mMobileRoot.setBackgroundColor(0x99000000);
             mMobileBack.setImageResource(R.drawable.deo_mobile_dialog_close);
             mMobileBack.setContentDescription(getString(R.string.deo_mobile_dialog_close));
+            panel.setAlpha(0.80f);
+            panel.animate().alpha(1f).setDuration(150).start();
         }
         // The original top margin reserved space for the old Back button. Center
         // within the entire available content area instead.
@@ -125,6 +127,8 @@ public class AppDialogActivity extends MotherActivity {
         if (!mCentered) return;
         mCentered = false;
         if (mCenteredPanel != null) {
+            mCenteredPanel.animate().cancel();
+            mCenteredPanel.setAlpha(1f);
             mCenteredPanel.setLayoutParams(mOriginalPanelParams);
             mCenteredPanel.setBackground(mOriginalPanelBackground);
             mCenteredPanel.setPadding(mPanelLeft, mPanelTop, mPanelRight, mPanelBottom);

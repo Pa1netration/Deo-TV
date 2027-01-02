@@ -73,6 +73,11 @@ public class SearchTagsFragment extends SearchTagsFragmentBase {
         mCardPresenter.setOnItemViewLongPressedListener(listener);
         mShortsPresenter.setOnItemViewLongPressedListener(listener);
         setSearchTagsLongPressListener(listener);
+        setMobileTagActions(tag -> {
+            if (isAdded() && TextUtils.isEmpty(getSearchText()) && !mSearchData.isSearchHistoryDisabled()) {
+                mSearchPresenter.onTagLongClicked(tag);
+            }
+        });
     }
 
     @Override

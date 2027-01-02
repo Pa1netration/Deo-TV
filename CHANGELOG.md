@@ -1,3 +1,9 @@
+# Deo TV 1.8.20.4 - Aurora Search & UI Completion
+
+- Mobile search chips and history actions using the existing search presenter.
+- Dedicated Settings icons, drawer entrance slide and centered-dialog fade.
+- No safety policy or TV navigation changes. Android runtime verification pending.
+
 # Deo TV 1.8.20.3 - Aurora Visual Refinement
 
 - Mobile navigation gradient pill, drawer separators, outlined settings cards, resume card surfaces and duration overlay from real metadata.

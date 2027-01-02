@@ -44,6 +44,27 @@ public class TagCardView extends BaseCardView {
         cardAttrs.recycle();
     }
 
+    private android.widget.ImageButton mMobileAction;
+    public void setMobileAction(Runnable action) {
+        if (mMobileAction == null && action == null) return;
+        if (mMobileAction == null) {
+            android.widget.RelativeLayout row = (android.widget.RelativeLayout) mTagNameText.getParent();
+            int size = Math.round(48 * getResources().getDisplayMetrics().density);
+            mMobileAction = new android.widget.ImageButton(getContext());
+            mMobileAction.setId(View.generateViewId());
+            mMobileAction.setImageResource(R.drawable.deo_polish_close);
+            mMobileAction.setColorFilter(0xffa1a9ba);
+            mMobileAction.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+            mMobileAction.setContentDescription(getContext().getString(R.string.deo_search_tag_manage));
+            android.widget.RelativeLayout.LayoutParams lp = new android.widget.RelativeLayout.LayoutParams(size, size);
+            lp.addRule(android.widget.RelativeLayout.END_OF, R.id.text_tag_name);
+            lp.addRule(android.widget.RelativeLayout.CENTER_VERTICAL);
+            row.addView(mMobileAction, lp);
+        }
+        mMobileAction.setVisibility(action == null ? View.GONE : View.VISIBLE);
+        mMobileAction.setOnClickListener(action == null ? null : v -> action.run());
+    }
+
     public void setCardText(String string) {
         mTagNameText.setText(string);
     }

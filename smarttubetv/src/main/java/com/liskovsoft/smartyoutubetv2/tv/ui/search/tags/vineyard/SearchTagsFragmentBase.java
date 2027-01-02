@@ -141,6 +141,10 @@ public abstract class SearchTagsFragmentBase extends SearchSupportFragment
         mSearchTagsProvider = provider;
     }
 
+    protected void setMobileTagActions(java.util.function.Consumer<Tag> actions) {
+        mTagsPresenter.setMobileTagActions(actions);
+    }
+
     protected void setSearchTagsLongPressListener(OnItemLongPressedListener listener) {
         mTagsPresenter.setOnItemViewLongPressedListener(listener);
     }
@@ -205,6 +209,8 @@ public abstract class SearchTagsFragmentBase extends SearchSupportFragment
     }
 
     private void searchTaggedPosts(String query) {
+        mTagsPresenter.setShowMobileActions(isMobileSearch() && android.text.TextUtils.isEmpty(query)
+                && !SearchData.instance(getContext()).isSearchHistoryDisabled());
         mSearchTagsAdapter.setTag(query);
         mResultsAdapter.clear();
         mSearchTagsAdapter.clear();
@@ -221,7 +227,9 @@ public abstract class SearchTagsFragmentBase extends SearchSupportFragment
             if (isMobileSearch() && (!isAdded() || getView() == null ||
                     !android.text.TextUtils.equals(query, adapter.getAdapterOptions().get(PaginationAdapter.KEY_TAG)))) return;
             adapter.addAllItems(results);
-            if (!isMobileSearch() || adapter.size() > 0) attachAdapter(0, adapter);
+            if (isMobileSearch() && adapter.size() > 0 && android.text.TextUtils.isEmpty(query)) {
+                attachAdapter(0, new HeaderItem(getString(R.string.deo_search_recent_suggestions)), adapter);
+            } else if (!isMobileSearch() || adapter.size() > 0) attachAdapter(0, adapter);
             // Same suggestions in the keyboard
             //displayCompletions(toCompletions(results));
         });

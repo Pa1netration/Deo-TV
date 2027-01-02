@@ -261,6 +261,18 @@ public final class MobileBrowseActivity extends LeanbackActivity implements Brow
         if (id == MediaGroup.TYPE_KIDS_HOME) return R.drawable.deo_polish_kids;
         return R.drawable.deo_polish_menu;
     }
+    private int mobileSettingsIcon(SettingsItem item) {
+        if (TextUtils.equals(item.title, getString(com.liskovsoft.smartyoutubetv2.common.R.string.deo_settings_advanced))) return R.drawable.deo_settings_advanced_icon;
+        int id = item.imageResId;
+        if (id == com.liskovsoft.smartyoutubetv2.common.R.drawable.settings_account) return R.drawable.deo_polish_account;
+        if (id == com.liskovsoft.smartyoutubetv2.common.R.drawable.settings_player) return R.drawable.deo_polish_shorts;
+        if (id == com.liskovsoft.smartyoutubetv2.common.R.drawable.settings_language) return R.drawable.deo_settings_language_icon;
+        if (id == com.liskovsoft.smartyoutubetv2.common.R.drawable.settings_main_ui) return R.drawable.deo_settings_ui_icon;
+        if (id == com.liskovsoft.smartyoutubetv2.common.R.drawable.settings_subtitles) return R.drawable.deo_settings_subtitle_icon;
+        if (id == com.liskovsoft.smartyoutubetv2.common.R.drawable.settings_search) return R.drawable.deo_polish_search;
+        if (id == com.liskovsoft.smartyoutubetv2.common.R.drawable.settings_about) return R.drawable.deo_polish_info;
+        return R.drawable.deo_polish_settings;
+    }
     private Button drawerButton(String name, int res, Runnable action) {
         Button b = button(name, action); putIcon(b, res, false, false); return b;
     }
@@ -343,12 +355,20 @@ public final class MobileBrowseActivity extends LeanbackActivity implements Brow
         } else presenter.updateSections();
     }
     private void setMenu(boolean open) {
+        boolean wasOpen = menuOpen;
         menuOpen = open && !locked();
         putIcon(menuButton, menuOpen ? R.drawable.deo_polish_close : R.drawable.deo_polish_menu, false, true);
         menuButton.setContentDescription(getString(menuOpen ? R.string.deo_nav_close : R.string.deo_nav_menu));
         feed.setImportantForAccessibility(menuOpen ? View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS : View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+        menuScroll.animate().cancel();
+        menuScroll.setTranslationX(0);
         menuOverlay.setVisibility(menuOpen ? View.VISIBLE : View.GONE);
         updateNav();
+        if (menuOpen && !wasOpen) {
+            float offset = menuScroll.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL ? drawerWidth() : -drawerWidth();
+            menuScroll.setTranslationX(offset);
+            menuScroll.animate().translationX(0).setDuration(160).start();
+        }
     }
     private void updateNav() {
         if (nav == null) return;
@@ -566,7 +586,7 @@ public final class MobileBrowseActivity extends LeanbackActivity implements Brow
                 if(isSettingsSection() && !locked() && error==null){
                     action.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
                     int icon=R.drawable.deo_polish_settings;
-                    if(settings!=null)for(SettingsItem item:settings.getItems())if(TextUtils.equals(item.title,e.title)&&item.imageResId>0){icon=item.imageResId;break;}
+                    if(settings!=null)for(SettingsItem item:settings.getItems())if(TextUtils.equals(item.title,e.title)&&item.imageResId>0){icon=mobileSettingsIcon(item);break;}
                     putIcon(action,icon,false,false);
                     android.graphics.drawable.Drawable[] icons=action.getCompoundDrawablesRelative();
                     if(icons[0]!=null) { icons[0].setTint(ACCENT); }

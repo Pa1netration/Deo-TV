@@ -13,6 +13,17 @@ import com.liskovsoft.smartyoutubetv2.tv.presenter.base.LongClickPresenter;
 import com.liskovsoft.smartyoutubetv2.tv.ui.widgets.vineyard.TagCardView;
 
 public class TagPresenter extends LongClickPresenter {
+    private boolean mShowMobileActions;
+    public void setShowMobileActions(boolean show) { mShowMobileActions = show; }
+    private java.util.function.Consumer<Tag> mMobileTagActions;
+    public void setMobileTagActions(java.util.function.Consumer<Tag> actions) { mMobileTagActions = actions; }
+    private static boolean mobile(TagCardView view) {
+        return com.liskovsoft.smartyoutubetv2.tv.ui.adaptive.AdaptiveDeviceDetector.detect(view.getContext())
+                != com.liskovsoft.smartyoutubetv2.tv.ui.adaptive.AdaptiveDevicePolicy.Mode.TV;
+    }
+    private static int dp(TagCardView view, int n) {
+        return Math.round(n * view.getResources().getDisplayMetrics().density);
+    }
     private static int sDefaultBackgroundColor;
     private static int sDefaultTextColor;
     private static int sSelectedBackgroundColor;
@@ -49,11 +60,17 @@ public class TagPresenter extends LongClickPresenter {
     }
 
     private static void updateCardBackgroundColor(TagCardView view, boolean selected) {
-        view.setBackgroundColor(selected ? sSelectedBackgroundColor : sDefaultBackgroundColor);
+        if (mobile(view)) {
+            android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+            bg.setColor(selected ? 0xff34244e : 0xff141a28);
+            bg.setCornerRadius(dp(view, 24));
+            bg.setStroke(dp(view, 1), selected ? 0xff9460f5 : 0xff272e40);
+            view.setBackground(bg);
+        } else view.setBackgroundColor(selected ? sSelectedBackgroundColor : sDefaultBackgroundColor);
     }
 
     private static void updateCardTextColor(TagCardView view, boolean selected) {
-        view.setTextColor(selected ? sSelectedTextColor : sDefaultTextColor);
+        view.setTextColor(mobile(view) ? 0xfff1f2f8 : selected ? sSelectedTextColor : sDefaultTextColor);
     }
 
     @Override
@@ -66,6 +83,7 @@ public class TagPresenter extends LongClickPresenter {
 
             if (post.tag != null) {
                 cardView.setCardText(post.tag);
+                if (mobile(cardView)) cardView.setMobileAction(!mShowMobileActions || mMobileTagActions == null ? null : () -> mMobileTagActions.accept(post));
                 //cardView.setCardIcon(R.drawable.ic_tag);
             }
         } else if (item instanceof User) {
@@ -81,7 +99,8 @@ public class TagPresenter extends LongClickPresenter {
 
     @Override
     public void onUnbindViewHolder(ViewHolder viewHolder) {
-
+        super.onUnbindViewHolder(viewHolder);
+        ((TagCardView) viewHolder.view).setMobileAction(null);
     }
 
 }
