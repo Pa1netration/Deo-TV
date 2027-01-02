@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="deo_a11y_search">Carian</string>
+    <string name="deo_a11y_voice">Carian suara</string>
+    <string name="deo_a11y_account">Akaun</string>
+</resources>

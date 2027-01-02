@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="deo_a11y_search">Search</string>
+    <string name="deo_a11y_voice">Voice search</string>
+    <string name="deo_a11y_account">Account</string>
+</resources>

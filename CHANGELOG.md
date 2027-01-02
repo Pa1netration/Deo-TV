@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.7 — Aurora UX 2.0 / Accessibility & Remote Optimization
+- Consistent white focus outline for shared Home controls.
+- Localized search, voice and account accessibility labels and button semantics.
+- Restore focused navigation section after tab rebuild when possible.
+- Improve inactive Featured indicator contrast. Android TV and TalkBack testing pending.
+
 ## 1.8.6 — Aurora UX 2.0 / Simple Update Center
 - Display installed and available versions, live download progress, average speed and estimated time remaining.
 - Cancel downloads, retry failures and confirm installation after existing verification.

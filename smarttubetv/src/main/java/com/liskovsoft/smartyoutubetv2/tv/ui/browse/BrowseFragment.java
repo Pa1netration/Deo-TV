@@ -184,9 +184,17 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         v.setEllipsize(TextUtils.TruncateAt.END);
         v.setFocusable(true);
         v.setClickable(true);
+        v.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+        v.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override
+            public void onInitializeAccessibilityNodeInfo(View host, android.view.accessibility.AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.setClassName(android.widget.Button.class.getName());
+            }
+        });
         v.setPadding(dp(8), 0, dp(8), 0);
         StateListDrawable bg = new StateListDrawable();
-        bg.addState(new int[]{android.R.attr.state_focused}, deoGradient(20, true));
+        bg.addState(new int[]{android.R.attr.state_focused}, pill(0xff374b79, Color.WHITE, 20));
         bg.addState(new int[]{android.R.attr.state_selected}, deoGradient(20, false));
         bg.addState(new int[]{}, pill(Color.TRANSPARENT, 0, 20));
         v.setBackground(bg);
@@ -246,19 +254,19 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         mBuntalSettings = new LinearLayout(requireContext());
         mBuntalSettings.setGravity(Gravity.CENTER_VERTICAL);
         
-        TextView search = iconButton(android.R.drawable.ic_menu_search, "Search");
+        TextView search = iconButton(android.R.drawable.ic_menu_search, getString(R.string.deo_a11y_search));
         search.setOnClickListener(v -> SearchPresenter.instance(requireContext()).startSearch(null));
         search.setOnLongClickListener(v -> { SearchPresenter.instance(requireContext()).startVoice(); return true; });
         LinearLayout.LayoutParams searchParams = new LinearLayout.LayoutParams(dp(compact ? 40 : 48), dp(44));
         searchParams.leftMargin = dp(compact ? 6 : 12);
         header.addView(search, searchParams);
-        TextView voice = iconButton(android.R.drawable.ic_btn_speak_now, "Voice search");
+        TextView voice = iconButton(android.R.drawable.ic_btn_speak_now, getString(R.string.deo_a11y_voice));
         voice.setOnClickListener(v -> SearchPresenter.instance(requireContext()).startVoice());
         LinearLayout.LayoutParams voiceParams = new LinearLayout.LayoutParams(dp(compact ? 40 : 48), dp(44));
         voiceParams.leftMargin = dp(compact ? 5 : 10);
         header.addView(voice, voiceParams);
         header.addView(mBuntalSettings, new LinearLayout.LayoutParams(-2, -1));
-        TextView profile = iconButton(R.drawable.browse_title_account, "Account");
+        TextView profile = iconButton(R.drawable.browse_title_account, getString(R.string.deo_a11y_account));
         profile.setOnClickListener(v -> AccountSelectionPresenter.instance(requireContext()).nextAccountOrDialog());
         LinearLayout.LayoutParams profileParams = new LinearLayout.LayoutParams(dp(compact ? 40 : 48), dp(44));
         profileParams.leftMargin = dp(compact ? 5 : 10);
@@ -355,6 +363,11 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
 
     private void rebuildBuntalTabs() {
         if (mBuntalTabs == null || mBuntalSettings == null) return;
+        // Restore only an existing header focus; never steal focus from content or dialogs.
+        Integer focusedSection = null;
+        for (Map.Entry<Integer, TextView> entry : mTabViews.entrySet()) {
+            if (entry.getValue().hasFocus()) { focusedSection = entry.getKey(); break; }
+        }
         mBuntalTabs.removeAllViews(); mBuntalSettings.removeAllViews(); mTabViews.clear();
         int[] ids = {MediaGroup.TYPE_HOME, MediaGroup.TYPE_SHORTS, MediaGroup.TYPE_KIDS_HOME,
                 MediaGroup.TYPE_HISTORY, MediaGroup.TYPE_SETTINGS};
@@ -404,6 +417,11 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         }
         fitDeoNavTabs();
         updateBuntalSelection(getSelectedHeaderId());
+        if (focusedSection != null) {
+            TextView target = mTabViews.get(focusedSection);
+            if (target == null) target = mTabViews.get(getSelectedHeaderId());
+            if (target != null && target.isShown() && target.isFocusable()) target.requestFocus();
+        }
     }
 
     private void fitDeoNavTabs() {
@@ -493,7 +511,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
             dot.setTextSize(11);
             dot.setTextColor(new android.content.res.ColorStateList(
                     new int[][]{new int[]{android.R.attr.state_focused}, new int[]{android.R.attr.state_selected}, new int[]{}},
-                    new int[]{Color.WHITE, 0xff8BA9FF, 0xff64748b}));
+                    new int[]{Color.WHITE, 0xff8BA9FF, 0xffAAB4C7}));
             dot.setContentDescription(getString(R.string.deo_home_featured_item, index + 1));
             dot.setOnClickListener(v -> showFeatured(index));
             LinearLayout.LayoutParams dotParams = new LinearLayout.LayoutParams(dp(24), dp(28));
