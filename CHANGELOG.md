@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.15 — Mobile Search & Keyboard
+
+- Mobile-only native IME search action, touch-to-edit, clear icon, persistent search bar and resize request.
+- Preserve original search rows, voice, filters, history and safety-filtered suggestions; discard stale mobile suggestion callbacks.
+- Android compilation and device acceptance pending.
+
 ## 1.8.14 — Mobile Shorts & Gesture Controls
 
 - Mobile Shorts: swipe down next, swipe up previous, tap play/pause, hold to open original controls.

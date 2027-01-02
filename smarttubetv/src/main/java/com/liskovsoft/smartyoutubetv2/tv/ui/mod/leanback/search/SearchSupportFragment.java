@@ -3,6 +3,14 @@ package com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.search;
 import android.Manifest;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.Context;
+import android.view.inputmethod.InputMethodManager;
+import android.view.inputmethod.EditorInfo;
+import android.widget.RelativeLayout;
+import android.widget.ImageButton;
+import android.util.TypedValue;
+import com.liskovsoft.smartyoutubetv2.tv.ui.adaptive.AdaptiveDeviceDetector;
+import com.liskovsoft.smartyoutubetv2.tv.ui.adaptive.AdaptiveDevicePolicy;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.os.Handler;
@@ -359,7 +367,7 @@ public class SearchSupportFragment extends Fragment {
                 SearchPresenter.instance(v.getContext()).disposeActions();
             }
 
-            if (mIsKeyboardAutoShowEnabled && focused) {
+            if ((mIsKeyboardAutoShowEnabled || isMobileSearch()) && focused) {
                 Helpers.showKeyboardAlt(v.getContext(), v);
             }
         });
@@ -419,6 +427,8 @@ public class SearchSupportFragment extends Fragment {
             }
         });
 
+        if (isMobileSearch()) configureMobileSearch();
+
         // End MOD
 
         readArguments(getArguments());
@@ -459,6 +469,68 @@ public class SearchSupportFragment extends Fragment {
             onSetSearchResultProvider();
         }
         return root;
+    }
+
+    protected boolean isMobileSearch() {
+        return getContext() != null && AdaptiveDeviceDetector.detect(getContext()) != AdaptiveDevicePolicy.Mode.TV;
+    }
+
+    private void showMobileKeyboard() {
+        final SearchEditText editor = mSearchTextEditor;
+        editor.requestFocus();
+        editor.postDelayed(() -> {
+            if (!isAdded() || getView() == null || !editor.hasFocus()
+                    || editor.getWindowToken() == null) return;
+            InputMethodManager ime = (InputMethodManager) editor.getContext().getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (ime != null) ime.showSoftInput(editor, InputMethodManager.SHOW_IMPLICIT);
+        }, 180);
+    }
+
+    private void configureMobileSearch() {
+        mSearchTextEditor.setSelectAllOnFocus(false);
+        mSearchTextEditor.setSingleLine(true);
+        mSearchTextEditor.setPrivateImeOptions(null);
+        mSearchTextEditor.setImeOptions(EditorInfo.IME_ACTION_SEARCH | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+        if (!mIsTypingCorrectionDisabled) {
+            mSearchTextEditor.setInputType(InputType.TYPE_CLASS_TEXT);
+        }
+        mSearchTextEditor.setOnClickListener(v -> showMobileKeyboard());
+        mSearchTextEditor.setOnEditorActionListener((v, action, event) -> {
+            if (action == EditorInfo.IME_ACTION_SEARCH ||
+                    (event != null && event.getKeyCode() == android.view.KeyEvent.KEYCODE_ENTER
+                    && event.getAction() == android.view.KeyEvent.ACTION_DOWN)) {
+                submitQuery(getSearchBarText());
+                return true;
+            }
+            return false;
+        });
+        if (getActivity() != null) {
+            getActivity().getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+                    | WindowManager.LayoutParams.SOFT_INPUT_STATE_UNSPECIFIED);
+        }
+        RelativeLayout field = mSearchBar.findViewById(R.id.lb_search_bar_items);
+        if (field != null) {
+            ImageButton clear = new ImageButton(field.getContext());
+            clear.setId(View.generateViewId());
+            clear.setImageResource(android.R.drawable.ic_menu_close_clear_cancel);
+            clear.setContentDescription(getString(com.liskovsoft.smartyoutubetv2.tv.R.string.deo_mobile_search_clear));
+            TypedValue background = new TypedValue();
+            if (field.getContext().getTheme().resolveAttribute(android.R.attr.selectableItemBackground, background, true))
+                clear.setBackgroundResource(background.resourceId);
+            int size = Math.round(48 * getResources().getDisplayMetrics().density);
+            RelativeLayout.LayoutParams cp = new RelativeLayout.LayoutParams(size, size);
+            cp.addRule(RelativeLayout.ALIGN_PARENT_END);
+            cp.addRule(RelativeLayout.CENTER_VERTICAL);
+            field.addView(clear, cp);
+            RelativeLayout.LayoutParams ep = (RelativeLayout.LayoutParams) mSearchTextEditor.getLayoutParams();
+            ep.addRule(RelativeLayout.START_OF, clear.getId());
+            ep.setMarginEnd(0);
+            mSearchTextEditor.setLayoutParams(ep);
+            clear.setOnClickListener(v -> {
+                mSearchBar.setSearchQuery("");
+                showMobileKeyboard();
+            });
+        }
     }
 
     private void resultsAvailable() {
@@ -781,6 +853,7 @@ public class SearchSupportFragment extends Fragment {
 
     public void focusOnSearchField() {
         mSearchTextEditor.requestFocus(); // MOD: focus on search field
+        if (isMobileSearch()) showMobileKeyboard();
     }
 
     protected String getSearchBarText() {
@@ -860,6 +933,9 @@ public class SearchSupportFragment extends Fragment {
             return;
         }
 
+        if (isMobileSearch() && mSearchTextEditor != null) {
+            Helpers.hideKeyboard(mSearchTextEditor.getContext(), mSearchTextEditor);
+        }
         queryComplete();
         if (null != mProvider) {
             mProvider.onQueryTextSubmit(query);
@@ -875,7 +951,7 @@ public class SearchSupportFragment extends Fragment {
     void updateSearchBarVisibility() {
         int position = mRowsSupportFragment != null ? mRowsSupportFragment.getSelectedPosition() : -1;
         try {
-            mSearchBar.setVisibility(position <=0 || mResultAdapter == null
+            mSearchBar.setVisibility(isMobileSearch() || position <=0 || mResultAdapter == null
                     || mResultAdapter.size() == 0 ? View.VISIBLE : View.GONE);
         } catch (NullPointerException e) {
             // Fatal Exception: java.lang.NullPointerException
