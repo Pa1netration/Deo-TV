@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="deo_home_featured">Featured</string>
+    <string name="deo_home_watch">Watch</string>
+    <string name="deo_home_details">Details</string>
+    <string name="deo_home_featured_item">Featured video %1$d</string>
+</resources>

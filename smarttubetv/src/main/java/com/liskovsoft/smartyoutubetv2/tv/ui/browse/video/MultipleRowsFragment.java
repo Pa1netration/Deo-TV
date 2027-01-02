@@ -337,6 +337,19 @@ public abstract class MultipleRowsFragment extends RowsSupportFragment implement
 
             int position = group.getPosition();
             if (position >= 0 && mFeaturedRow != null) position++;
+            // Keep resume content directly below Featured (or first if there is no Featured).
+            // Other screens and all row contents retain their original behavior.
+            if (isCinematicHome()) {
+                int firstContent = mFeaturedRow != null ? 1 : 0;
+                if (videoGroupId == VideoGroup.BUNTAL_CONTINUE_WATCHING_ID) {
+                    position = firstContent;
+                } else if (position >= 0) {
+                    int resumePosition = findPositionById(VideoGroup.BUNTAL_CONTINUE_WATCHING_ID);
+                    if (resumePosition == firstContent && position <= resumePosition) {
+                        position = resumePosition + 1;
+                    }
+                }
+            }
             if (position == -1 || position > mRowsAdapter.size()) {
                 mRowsAdapter.add(row);
             } else {

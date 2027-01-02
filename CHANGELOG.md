@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.8.1 — Aurora UX 2.0 / Simple Home
+- Compact Featured panel, simpler localized actions and high-contrast focus.
+- Prioritize Continue Watching directly below Featured when available.
+- Preserve content filtering, existing actions and other categories. Android TV testing pending.
+
 ## 1.8.0 — Aurora UX 2.0 / Simple Navigation
 - Text-only main tabs, clearer remote focus, 48dp tab height and shorter Malay Home label.
 - Retain bounded scrolling, account shortcut, search, voice search, Settings and existing playback/safety/update behavior.

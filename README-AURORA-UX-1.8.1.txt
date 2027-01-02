@@ -1,0 +1,2 @@
+Deo TV 1.8.1 — Simple Home
+Baseline 1.8.0 / versionCode 2504. Run python prepare-deo-1.8.1.py --check then python prepare-deo-1.8.1.py at the repository root. The script refuses unexpected source anchors. It does not commit, push, modify signing, or launch builds. Review git diff. Test both languages and Home with and without a Continue Watching row. Android compilation and on-device testing are required.

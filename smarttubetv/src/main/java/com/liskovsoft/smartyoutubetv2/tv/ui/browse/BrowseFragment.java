@@ -290,7 +290,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
                 new int[]{0xff101522, 0xe6101522, 0x33101522, 0x00101522}));
         mBuntalHero.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
         LinearLayout overlay = new LinearLayout(requireContext());
-        overlay.setPadding(dp(28), dp(14), dp(28), dp(14));
+        overlay.setPadding(dp(24), dp(8), dp(24), dp(8));
         overlay.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout copy = new LinearLayout(requireContext());
         copy.setOrientation(LinearLayout.VERTICAL);
@@ -298,9 +298,9 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         overlay.addView(copy, new LinearLayout.LayoutParams(0, -1, .57f));
         overlay.addView(new View(requireContext()), new LinearLayout.LayoutParams(0, 1, .43f));
         TextView label = new TextView(requireContext());
-        label.setText("★ FEATURED"); label.setTextColor(Color.WHITE); label.setTextSize(12);
+        label.setText(R.string.deo_home_featured); label.setTextColor(Color.WHITE); label.setTextSize(12);
         label.setTypeface(null, android.graphics.Typeface.BOLD);
-        label.setBackground(pill(0xffb94364, 0, 12));
+        label.setBackground(pill(0xff253553, 0, 12));
         label.setPadding(dp(10), dp(3), dp(10), dp(3));
         copy.addView(label, new LinearLayout.LayoutParams(-2, -2));
         mHeroTitle = new TextView(requireContext());
@@ -308,26 +308,26 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         mHeroTitle.setTypeface(null, android.graphics.Typeface.BOLD);
         mHeroTitle.setMaxLines(2); mHeroTitle.setEllipsize(TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(-1, -2);
-        titleParams.topMargin = dp(8);
+        titleParams.topMargin = dp(5);
         copy.addView(mHeroTitle, titleParams);
         mHeroAuthor = new TextView(requireContext());
         mHeroAuthor.setTextColor(0xffdddddd); mHeroAuthor.setSingleLine(true); mHeroAuthor.setTextSize(14);
         copy.addView(mHeroAuthor);
         LinearLayout actions = new LinearLayout(requireContext());
         LinearLayout.LayoutParams actionsParams = new LinearLayout.LayoutParams(-2, -2);
-        actionsParams.topMargin = dp(12);
-        mHeroWatch = remoteButton("▶ Watch Now");
+        actionsParams.topMargin = dp(8);
+        mHeroWatch = remoteButton(getString(R.string.deo_home_watch));
         mHeroWatch.setPadding(dp(16), 0, dp(16), 0);
         StateListDrawable watchBg = new StateListDrawable();
-        watchBg.addState(new int[]{android.R.attr.state_focused}, deoGradient(20, true));
+        watchBg.addState(new int[]{android.R.attr.state_focused}, pill(0xff374b79, Color.WHITE, 20));
         watchBg.addState(new int[]{}, deoGradient(20, false));
         mHeroWatch.setBackground(watchBg);
         mHeroWatch.setOnClickListener(v -> { if (mFeaturedVideo != null && !mFeaturedVideo.isContentBlocked()) mBrowsePresenter.onVideoItemClicked(mFeaturedVideo); });
         actions.addView(mHeroWatch, new LinearLayout.LayoutParams(-2, dp(40)));
-        mHeroOptions = remoteButton("ⓘ Details");
+        mHeroOptions = remoteButton(getString(R.string.deo_home_details));
         mHeroOptions.setPadding(dp(14), 0, dp(14), 0);
         StateListDrawable detailsBg = new StateListDrawable();
-        detailsBg.addState(new int[]{android.R.attr.state_focused}, deoGradient(20, true));
+        detailsBg.addState(new int[]{android.R.attr.state_focused}, pill(0xff374b79, Color.WHITE, 20));
         detailsBg.addState(new int[]{}, pill(0xff293142, 0xff41495b, 20));
         mHeroOptions.setBackground(detailsBg);
         mHeroOptions.setOnClickListener(v -> { if (mFeaturedVideo != null && !mFeaturedVideo.isContentBlocked()) mBrowsePresenter.onVideoItemLongClicked(mFeaturedVideo); });
@@ -480,7 +480,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
             dot.setTextColor(new android.content.res.ColorStateList(
                     new int[][]{new int[]{android.R.attr.state_focused}, new int[]{android.R.attr.state_selected}, new int[]{}},
                     new int[]{Color.WHITE, 0xff8BA9FF, 0xff64748b}));
-            dot.setContentDescription("Featured video " + (index + 1));
+            dot.setContentDescription(getString(R.string.deo_home_featured_item, index + 1));
             dot.setOnClickListener(v -> showFeatured(index));
             LinearLayout.LayoutParams dotParams = new LinearLayout.LayoutParams(dp(24), dp(28));
             dotParams.leftMargin = dp(3);
@@ -489,8 +489,8 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         }
         if (mFeaturedVideo == null && !mFeaturedItems.isEmpty()) showFeatured(0);
         if (mFeaturedVideo != null && mSectionFragmentFactory.getCurrentFragment() instanceof MultipleRowsFragment) {
-            int height = Math.max(190, Math.min(340, (int)(getResources().getConfiguration().screenHeightDp * .47f)));
-            ((MultipleRowsFragment) mSectionFragmentFactory.getCurrentFragment()).setFeaturedPanel(mBuntalHero, dp(height), dp(28), dp(14));
+            int height = Math.max(190, Math.min(280, (int)(getResources().getConfiguration().screenHeightDp * .39f)));
+            ((MultipleRowsFragment) mSectionFragmentFactory.getCurrentFragment()).setFeaturedPanel(mBuntalHero, dp(height), dp(28), dp(10));
         }
     }
 

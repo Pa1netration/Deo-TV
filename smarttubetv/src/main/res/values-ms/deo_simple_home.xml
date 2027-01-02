@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="deo_home_featured">Pilihan</string>
+    <string name="deo_home_watch">Tonton</string>
+    <string name="deo_home_details">Butiran</string>
+    <string name="deo_home_featured_item">Video pilihan %1$d</string>
+</resources>
