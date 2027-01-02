@@ -7,6 +7,11 @@ import android.os.Bundle;
 import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
+import android.view.View;
+import android.view.Gravity;
+import android.widget.FrameLayout;
+import com.liskovsoft.smartyoutubetv2.tv.ui.adaptive.AdaptiveDeviceDetector;
+import com.liskovsoft.smartyoutubetv2.tv.ui.adaptive.AdaptiveDevicePolicy;
 
 import androidx.fragment.app.Fragment;
 
@@ -35,6 +40,7 @@ public class PlaybackActivity extends LeanbackActivity {
     private static final float GAMEPAD_TRIGGER_INTENSITY_OFF = 0.45f;
     private boolean gamepadTriggerPressed = false;
     private PlaybackFragment mPlaybackFragment;
+    private MobilePlaybackControls mobileControls;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -44,7 +50,24 @@ public class PlaybackActivity extends LeanbackActivity {
                 getSupportFragmentManager().findFragmentByTag(getString(R.string.playback_tag));
         if (fragment instanceof PlaybackFragment) {
             mPlaybackFragment = (PlaybackFragment) fragment;
+            if (AdaptiveDeviceDetector.detect(this) != AdaptiveDevicePolicy.Mode.TV) {
+                mobileControls = new MobilePlaybackControls(this, mPlaybackFragment);
+                addContentView(mobileControls, new FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
+            }
         }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (mobileControls != null) mobileControls.start();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (mobileControls != null) mobileControls.stop();
+        super.onDestroy();
     }
 
     @Override
@@ -66,6 +89,9 @@ public class PlaybackActivity extends LeanbackActivity {
 
     @Override
     public boolean dispatchTouchEvent(MotionEvent event) {
+        if (mobileControls != null && mobileControls.contains(event)) {
+            return super.dispatchTouchEvent(event);
+        }
         if (mPlaybackFragment != null) {
             mPlaybackFragment.onDispatchTouchEvent(event);
         }
@@ -201,6 +227,7 @@ public class PlaybackActivity extends LeanbackActivity {
 
     @Override
     protected void onPause() {
+        if (mobileControls != null) mobileControls.stop();
         boolean hasDialogBug = AppDialogPresenter.instance(this).isDialogShown() && Build.VERSION.SDK_INT <= 23;
         boolean isScreenOff = getPlayerData().getBackgroundMode() != PlayerData.BACKGROUND_MODE_DEFAULT && Utils.isHardScreenOff(this);
 
@@ -248,6 +275,10 @@ public class PlaybackActivity extends LeanbackActivity {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode);
 
         mPlaybackFragment.onPIPChanged(isInPictureInPictureMode);
+        if (mobileControls != null) {
+            if (isInPictureInPictureMode) mobileControls.stop();
+            else mobileControls.start();
+        }
     }
 
     /**

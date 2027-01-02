@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.13 — Mobile touch player preview
+
+- Add optional touch playback controls, seek and orientation on mobile/tablet.
+- Retain original player settings overlay and TV player.
+
+
 ## 1.8.12.1 — Mobile UI Repair
 
 - Restore non-overlapping system bars on mobile browse.

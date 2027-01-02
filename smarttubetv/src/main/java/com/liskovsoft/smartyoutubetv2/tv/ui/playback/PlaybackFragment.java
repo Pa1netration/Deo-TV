@@ -322,6 +322,12 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         //ExoPlayerInitializer.enableAudioFocus(mPlayer, false); // Disable focus in PIP
     }
 
+    void mobileTogglePlayback() {
+        if (!isEngineInitialized() || isEngineBlocked() || mPlaybackPresenter == null) return;
+        if (getPlayWhenReady()) mPlaybackPresenter.onPauseClicked();
+        else mPlaybackPresenter.onPlayClicked();
+    }
+
     public void onDispatchKeyEvent(KeyEvent event) {
         // NOP
     }
