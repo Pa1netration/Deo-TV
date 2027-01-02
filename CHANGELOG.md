@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.17 — Tablet & Landscape Experience
+
+- Size mobile feed columns and thumbnails using measured available width; 1–4 columns.
+- Preserve visible feed anchor when width changes and adapt Continue Watching tile width.
+- Keep original navigation, TV, playback, updater and safety paths. Android build/device acceptance pending.
+
 ## 1.8.16 — Mobile Settings & Update Center
 
 - Add mobile-only Back navigation to existing settings dialogs; retain transient overlay behavior.

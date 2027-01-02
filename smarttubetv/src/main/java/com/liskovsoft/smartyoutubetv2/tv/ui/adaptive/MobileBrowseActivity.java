@@ -71,6 +71,7 @@ public final class MobileBrowseActivity extends LeanbackActivity implements Brow
     private ScrollView menuScroll;
     private RecyclerView feed;
     private GridLayoutManager grid;
+    private int feedWidthPx;
     private FeedAdapter adapter;
     private ProgressBar progress;
     private TextView heading;
@@ -154,7 +155,7 @@ public final class MobileBrowseActivity extends LeanbackActivity implements Brow
     @Override public void onConfigurationChanged(Configuration config) {
         super.onConfigurationChanged(config);
         applyMobileSystemBars();
-        if (grid != null) { grid.setSpanCount(columns()); adapter.notifyDataSetChanged(); }
+        if (feed != null) feed.post(this::updateFeedGeometry);
         if (menuScroll != null) {
             FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) menuScroll.getLayoutParams();
             params.width = drawerWidth(); menuScroll.setLayoutParams(params);
@@ -179,8 +180,22 @@ public final class MobileBrowseActivity extends LeanbackActivity implements Brow
     }
     private boolean liveView() { return !destroyed && presenter != null && presenter.getView() == this; }
     private int columns() {
-        int width = getResources().getConfiguration().screenWidthDp;
-        return width >= 900 ? 3 : width >= 600 ? 2 : 1;
+        int width = feedWidthPx > 0 ? Math.round(feedWidthPx / getResources().getDisplayMetrics().density)
+                : getResources().getConfiguration().screenWidthDp;
+        return MobileGridPolicy.columns(width);
+    }
+    private void updateFeedGeometry() {
+        if (destroyed || feed == null || grid == null || adapter == null) return;
+        int width = feed.getWidth() - feed.getPaddingLeft() - feed.getPaddingRight();
+        if (width <= 0 || width == feedWidthPx) return;
+        int position = grid.findFirstVisibleItemPosition();
+        View anchor = position == RecyclerView.NO_POSITION ? null : grid.findViewByPosition(position);
+        int offset = anchor == null ? 0 : grid.getDecoratedTop(anchor) - feed.getPaddingTop();
+        feedWidthPx = width;
+        int span = columns();
+        if (grid.getSpanCount() != span) grid.setSpanCount(span);
+        adapter.notifyDataSetChanged();
+        if (position >= 0 && position < entries.size()) grid.scrollToPositionWithOffset(position, offset);
     }
     private int dp(int n) { return Math.round(n * getResources().getDisplayMetrics().density); }
     private LinearLayout vertical() { LinearLayout v = new LinearLayout(this); v.setOrientation(LinearLayout.VERTICAL); return v; }
@@ -235,6 +250,9 @@ public final class MobileBrowseActivity extends LeanbackActivity implements Brow
         }});
         adapter = new FeedAdapter(); feed.setLayoutManager(grid); feed.setAdapter(adapter); feed.setItemAnimator(null);
         body.addView(feed, new FrameLayout.LayoutParams(-1,-1));
+        feed.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (r - l != or - ol) feed.post(this::updateFeedGeometry);
+        });
         menuOverlay = new FrameLayout(this); menuOverlay.setBackgroundColor(0x99000000);
         menuOverlay.setOnClickListener(v -> setMenu(false));
         menuScroll = new ScrollView(this); menuScroll.setBackgroundColor(PANEL); menuScroll.setClickable(true);
@@ -411,7 +429,7 @@ public final class MobileBrowseActivity extends LeanbackActivity implements Brow
         card.removeAllViews(); card.setPadding(dp(6),dp(6),dp(6),dp(12));
         if(!allowed(video))return;
         ImageView image=new ImageView(this); image.setScaleType(ImageView.ScaleType.CENTER_CROP); image.setBackgroundColor(PANEL);
-        int width=fixedWidth>0?fixedWidth:Math.max(dp(120),(getResources().getDisplayMetrics().widthPixels-dp(24))/columns()-dp(12));
+        int width=fixedWidth>0?fixedWidth:Math.max(1, (feedWidthPx > 0 ? feedWidthPx : dp(getResources().getConfiguration().screenWidthDp) - dp(12)) / columns() - dp(12));
         card.addView(image,new LinearLayout.LayoutParams(-1,width*9/16));
         if(!TextUtils.isEmpty(video.getCardImageUrl()))Glide.with(this).load(video.getCardImageUrl()).into(image);
         if(video.percentWatched>0&&video.percentWatched<100){ProgressBar watched=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);watched.setMax(100);watched.setProgress(Math.round(video.percentWatched));card.addView(watched,new LinearLayout.LayoutParams(-1,dp(4)));}
@@ -441,7 +459,7 @@ public final class MobileBrowseActivity extends LeanbackActivity implements Brow
             else if(e.type==TITLE){TextView t=label(e.title,18,Color.WHITE);t.setTypeface(null,Typeface.BOLD);card.addView(t);}
             else if(e.type==MORE)card.addView(button(e.title,()->more(e.row)));
             else if(e.type==ACTION)card.addView(button(e.title,e.action));
-            else if(e.type==RESUME){HorizontalScrollView scroll=new HorizontalScrollView(MobileBrowseActivity.this);LinearLayout row=new LinearLayout(MobileBrowseActivity.this);scroll.addView(row);int w=dp(184);for(Video v:e.row.videos)if(allowed(v)){LinearLayout tile=vertical();row.addView(tile,new LinearLayout.LayoutParams(w,-2));bindCard(tile,v,w-dp(12));}card.addView(scroll);}
+            else if(e.type==RESUME){HorizontalScrollView scroll=new HorizontalScrollView(MobileBrowseActivity.this);LinearLayout row=new LinearLayout(MobileBrowseActivity.this);scroll.addView(row);int w=dp(MobileGridPolicy.resumeWidth(Math.round((feedWidthPx > 0 ? feedWidthPx : dp(getResources().getConfiguration().screenWidthDp)) / getResources().getDisplayMetrics().density)));for(Video v:e.row.videos)if(allowed(v)){LinearLayout tile=vertical();row.addView(tile,new LinearLayout.LayoutParams(w,-2));bindCard(tile,v,w-dp(12));}card.addView(scroll);}
         }
         @Override public void onViewRecycled(@NonNull Holder holder){clearCardImages(holder.container);holder.container.removeAllViews();super.onViewRecycled(holder);}
     }
