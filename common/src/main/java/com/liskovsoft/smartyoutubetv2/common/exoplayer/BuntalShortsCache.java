@@ -34,7 +34,19 @@ public final class BuntalShortsCache {
     private static final long DEADLINE_MS = 8000;
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor();
     private static volatile SimpleCache sCache;
-    private static volatile MediaItemFormatInfo sWarmFormat;
+    // Identity matching preserves exact-URL reuse for several queued Shorts.
+    private static final java.util.ArrayList<MediaItemFormatInfo> WARM_FORMATS = new java.util.ArrayList<>();
+    private static synchronized void rememberFormat(MediaItemFormatInfo format) {
+        for (int i = WARM_FORMATS.size() - 1; i >= 0; i--) {
+            if (WARM_FORMATS.get(i) == format) WARM_FORMATS.remove(i);
+        }
+        WARM_FORMATS.add(format);
+        while (WARM_FORMATS.size() > 6) WARM_FORMATS.remove(0);
+    }
+    private static synchronized boolean hasWarmFormat(MediaItemFormatInfo format) {
+        for (MediaItemFormatInfo entry : WARM_FORMATS) if (entry == format) return true;
+        return false;
+    }
 
     // SmartTube's ExoPlayer fork adds maxDownloadParallelSegments().
     // Both the writer and reader must use the same exact-URL key policy.
@@ -88,10 +100,11 @@ public final class BuntalShortsCache {
                         new CacheDataSinkFactory(sCache, 1024 * 1024), CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR,
                         null, EXACT_URL_CACHE_KEYS);
                 // The original format object is reused only after safety verification, so URLs match exactly.
-                sWarmFormat = format;
+                rememberFormat(format);
                 long deadline = SystemClock.elapsedRealtime() + DEADLINE_MS;
-                fetch(writer, audio, AUDIO_BYTES, deadline);
-                fetch(writer, video, VIDEO_BYTES, deadline);
+                int audioBytes = fetch(writer, audio, AUDIO_BYTES, deadline);
+                int videoBytes = fetch(writer, video, VIDEO_BYTES, deadline);
+                Log.d(TAG, "Short prefix read: audio=%s video=%s", audioBytes, videoBytes);
             } catch (Exception e) {
                 // Any miss/error falls back to the regular source; don't fail playback.
                 Log.d(TAG, "Short prefetch unavailable: %s", e.getClass().getSimpleName());
@@ -99,8 +112,8 @@ public final class BuntalShortsCache {
         });
     }
 
-    private static void fetch(DataSource.Factory factory, Representation rep, int bytes, long deadline) throws IOException {
-        if (Thread.currentThread().isInterrupted() || SystemClock.elapsedRealtime() >= deadline) return;
+    private static int fetch(DataSource.Factory factory, Representation rep, int bytes, long deadline) throws IOException {
+        if (Thread.currentThread().isInterrupted() || SystemClock.elapsedRealtime() >= deadline) return 0;
         DataSource source = factory.createDataSource();
         try {
             source.open(new DataSpec(Uri.parse(rep.baseUrl), 0, bytes, null));
@@ -111,13 +124,15 @@ public final class BuntalShortsCache {
                 if (read <= 0) break;
                 remaining -= read;
             }
+            return bytes - remaining;
         } finally { source.close(); }
     }
 
     /** Read-only cache; exact URLs only. Never block playback on a writer or cache miss. */
     static DataSource.Factory playbackFactory(MediaItemFormatInfo format, DataSource.Factory upstream) {
         SimpleCache cache = sCache;
-        if (cache == null || sWarmFormat != format) return upstream;
+        if (cache == null || !hasWarmFormat(format)) return upstream;
+        Log.d(TAG, "Short prefix cache selected (hit not guaranteed)");
         return new CacheDataSourceFactory(cache, upstream, new FileDataSourceFactory(), null,
                 CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR, null, EXACT_URL_CACHE_KEYS);
     }

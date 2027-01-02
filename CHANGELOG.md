@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.3 — Aurora UX 2.0 / Simple Shorts Experience
+- Rolling preload of up to three verified upcoming Shorts (DASH audio/video prefixes; single worker, bounded cache, best effort).
+- Compact portrait Shorts information panel without duplicate branding.
+- Higher contrast and more readable author, time and remote hints.
+- Retain existing measured side gutters, remote input, playback and content filtering. Android TV testing pending.
+
 ## 1.8.2 — Aurora UX 2.0 / Simple Video Player
 - Compact default controls for profiles without saved button preferences.
 - Optional compact preset for existing profiles; original button customization remains available.

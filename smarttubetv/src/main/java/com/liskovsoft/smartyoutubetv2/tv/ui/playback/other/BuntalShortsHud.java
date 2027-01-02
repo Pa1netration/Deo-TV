@@ -35,29 +35,26 @@ public final class BuntalShortsHud extends FrameLayout {
         addView(mInfo, new LayoutParams(1, LayoutParams.WRAP_CONTENT, Gravity.LEFT | Gravity.CENTER_VERTICAL));
         addView(mRemote, new LayoutParams(1, LayoutParams.WRAP_CONTENT, Gravity.RIGHT | Gravity.CENTER_VERTICAL));
 
-        TextView brand = text(13, 0xFF8BA9FF, true);
-        brand.setText(R.string.buntal_shorts_brand);
-        add(mInfo, brand, 0);
         mTitle = text(22, Color.WHITE, true);
-        mTitle.setMaxLines(3);
+        mTitle.setMaxLines(2);
         mTitle.setEllipsize(TextUtils.TruncateAt.END);
-        add(mInfo, mTitle, 10);
-        mAuthor = text(14, 0xFFCCCCCC, false);
+        add(mInfo, mTitle, 0);
+        mAuthor = text(15, 0xFFE0E0E0, false);
         mAuthor.setMaxLines(2);
         mAuthor.setEllipsize(TextUtils.TruncateAt.END);
-        add(mInfo, mAuthor, 6);
+        add(mInfo, mAuthor, 4);
 
         mProgress = new ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal);
         mProgress.setProgressDrawable(getResources().getDrawable(R.drawable.buntal_shorts_progress));
         mProgress.setMax(1000);
         mProgress.setIndeterminate(false);
-        LinearLayout.LayoutParams progressParams = new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, dp(5));
-        progressParams.topMargin = dp(18);
+        LinearLayout.LayoutParams progressParams = new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, dp(6));
+        progressParams.topMargin = dp(12);
         mInfo.addView(mProgress, progressParams);
-        mTime = text(13, 0xFFBBBBBB, false);
-        add(mInfo, mTime, 6);
+        mTime = text(15, 0xFFE0E0E0, false);
+        add(mInfo, mTime, 4);
 
-        TextView heading = text(15, Color.WHITE, true);
+        TextView heading = text(16, Color.WHITE, true);
         heading.setText(R.string.buntal_shorts_remote);
         add(mRemote, heading, 0);
         mSkipHints = new LinearLayout(context);
@@ -122,8 +119,8 @@ public final class BuntalShortsHud extends FrameLayout {
     private LinearLayout panel() {
         LinearLayout layout = new LinearLayout(getContext());
         layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setPadding(dp(14), dp(15), dp(14), dp(15));
-        layout.setBackground(shape(0xDD171E2B, 0xFF39445A, 12));
+        layout.setPadding(dp(12), dp(12), dp(12), dp(12));
+        layout.setBackground(shape(0xE6171E2B, 0xFF39445A, 12));
         return layout;
     }
 
@@ -146,17 +143,17 @@ public final class BuntalShortsHud extends FrameLayout {
     private void hint(LinearLayout parent, String key, int label) {
         LinearLayout row = new LinearLayout(getContext());
         row.setGravity(Gravity.CENTER_VERTICAL);
-        TextView badge = text(15, Color.WHITE, true);
+        TextView badge = text(16, Color.WHITE, true);
         badge.setGravity(Gravity.CENTER);
         badge.setText(key);
         badge.setBackground(shape(0xFF242C3C, 0xFF555555, 20));
-        row.addView(badge, new LinearLayout.LayoutParams(dp(38), dp(36)));
-        TextView caption = text(14, 0xFFE6E6E6, false);
+        row.addView(badge, new LinearLayout.LayoutParams(dp(36), dp(32)));
+        TextView caption = text(15, 0xFFF2F2F2, false);
         caption.setText(label);
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f);
-        p.leftMargin = dp(9);
+        p.leftMargin = dp(8);
         row.addView(caption, p);
-        add(parent, row, 10);
+        add(parent, row, 6);
     }
 
     private GradientDrawable shape(int color, int stroke, int radius) {

@@ -1,0 +1,192 @@
+    private static final int BUNTAL_WARM_LIMIT = 3;
+    private static final long BUNTAL_WARM_TTL_MS = 45_000;
+    private static final class WarmShort {
+        final Video video;
+        final String id;
+        final MediaItemFormatInfo format;
+        final long time = android.os.SystemClock.elapsedRealtime();
+        boolean finished;
+        WarmShort(Video video, MediaItemFormatInfo format) {
+            this.video = video;
+            this.id = video.videoId;
+            this.format = format;
+        }
+    }
+    private final java.util.ArrayList<WarmShort> mBuntalWarmEntries = new java.util.ArrayList<>();
+    private final java.util.ArrayList<Video> mBuntalWarmFailed = new java.util.ArrayList<>();
+    private Disposable mBuntalWarmAction;
+    private Future<?> mBuntalWarmBytes;
+    private Video mBuntalWarmTarget;
+    private long mBuntalWarmGeneration;
+    private final Runnable mBuntalWarmNext = this::warmNextShort;
+
+    private WarmShort findWarmShort(Video video) {
+        if (video == null || video.videoId == null || video.isContentBlocked()) return null;
+        long now = android.os.SystemClock.elapsedRealtime();
+        for (WarmShort entry : mBuntalWarmEntries) {
+            if (entry.video == video && video.videoId.equals(entry.id) &&
+                    now - entry.time < BUNTAL_WARM_TTL_MS) return entry;
+        }
+        return null;
+    }
+    private java.util.ArrayList<Video> nextWarmShorts(Video current) {
+        java.util.ArrayList<Video> result = new java.util.ArrayList<>();
+        if (current == null) return result;
+        VideoGroup group = current.getGroup();
+        if (group == null) return result;
+        int index = group.indexOf(current);
+        if (index < 0) return result;
+        java.util.HashSet<String> ids = new java.util.HashSet<>();
+        ids.add(current.videoId);
+        for (int i = index + 1; i < group.getSize() && result.size() < BUNTAL_WARM_LIMIT; i++) {
+            Video candidate = group.get(i);
+            if (candidate != null && !candidate.equals(current) && candidate.hasVideo() &&
+                    !candidate.isUpcoming && !candidate.isLive &&
+                    (candidate.isShorts || candidate.belongsToShorts()) && !candidate.isContentBlocked() &&
+                    candidate.videoId != null && !candidate.videoId.trim().isEmpty() && ids.add(candidate.videoId)) {
+                result.add(candidate);
+            }
+        }
+        return result;
+    }
+    private static boolean containsWarmIdentity(java.util.List<Video> list, Video video) {
+        for (Video candidate : list) if (candidate == video) return true;
+        return false;
+    }
+    private void retainWarmShorts(Video current, boolean includeCurrent) {
+        java.util.List<Video> next = nextWarmShorts(current);
+        long now = android.os.SystemClock.elapsedRealtime();
+        java.util.Iterator<WarmShort> iterator = mBuntalWarmEntries.iterator();
+        while (iterator.hasNext()) {
+            WarmShort entry = iterator.next();
+            if (now - entry.time >= BUNTAL_WARM_TTL_MS || entry.video.isContentBlocked() ||
+                    !entry.id.equals(entry.video.videoId) ||
+                    (!(includeCurrent && entry.video == current) && !containsWarmIdentity(next, entry.video))) {
+                iterator.remove();
+            }
+        }
+    }
+    private void cancelBuntalWarmWork() {
+        mBuntalWarmGeneration++;
+        Utils.removeCallbacks(mBuntalWarmNext);
+        RxHelper.disposeActions(mBuntalWarmAction);
+        mBuntalWarmAction = null;
+        if (mBuntalWarmBytes != null) {
+            WarmShort entry = findWarmShort(mBuntalWarmTarget);
+            if (mBuntalWarmBytes.isDone() && !mBuntalWarmBytes.isCancelled()) {
+                if (entry != null) entry.finished = true;
+            } else {
+                mBuntalWarmBytes.cancel(true);
+            }
+        }
+        mBuntalWarmBytes = null;
+        mBuntalWarmTarget = null;
+    }
+    private void clearBuntalWarm() {
+        cancelBuntalWarmWork();
+        mBuntalWarmEntries.clear();
+        mBuntalWarmFailed.clear();
+    }
+    private boolean canWarmShort(Video video) {
+        return video != null && video.belongsToShorts() && !video.isLive && !video.isContentBlocked() &&
+                !isEmbedPlayer() && getPlayer() != null && !getPlayer().isInPIPMode() &&
+                !getPlayer().isEngineBlocked() && getViewManager().isPlayerInForeground() && !getGeneralData().isChildModeEnabled();
+    }
+    private void scheduleWarmShort() {
+        Utils.removeCallbacks(mBuntalWarmNext);
+        if (canWarmShort(getVideo())) Utils.postDelayed(mBuntalWarmNext, 1500);
+    }
+    private void pollWarmShort() {
+        Utils.removeCallbacks(mBuntalWarmNext);
+        Utils.postDelayed(mBuntalWarmNext, 350);
+    }
+    private void finishWarmShort() {
+        cancelBuntalWarmWork();
+        if (canWarmShort(getVideo()) && getPlayer().getPlayWhenReady()) pollWarmShort();
+    }
+    private void startWarmBytes(Video current, WarmShort entry) {
+        if (!canWarmShort(current) || !getPlayer().isPlaying() || getPlayer().isLoading()) {
+            finishWarmShort();
+            return;
+        }
+        MediaItemFormatInfo format = entry.format;
+        if (!format.isLive() && format.containsDashFormats() && acceptAdaptiveFormats(format) &&
+                !(getPlayerTweaksData().isHighBitrateFormatsEnabled() && format.hasExtendedHlsFormats())) {
+            FormatItem v = getPlayer().getVideoFormat(), a = getPlayer().getAudioFormat();
+            int size = v == null ? 720 : Math.min(v.getWidth(), v.getHeight());
+            mBuntalWarmBytes = BuntalShortsCache.warm(getContext(), format,
+                    v == null ? null : v.getFormatId(), a == null ? null : a.getFormatId(), size > 0 ? size : 720);
+            pollWarmShort();
+        } else {
+            // Metadata is verified but this format has no compatible prefix cache.
+            entry.finished = true;
+            finishWarmShort();
+        }
+    }
+    private void warmNextShort() {
+        Video current = getVideo();
+        if (!canWarmShort(current) || !getPlayer().getPlayWhenReady()) {
+            cancelBuntalWarmWork();
+            return;
+        }
+        if (!getPlayer().isPlaying() || getPlayer().isLoading()) {
+            cancelBuntalWarmWork();
+            scheduleWarmShort();
+            return;
+        }
+        if (mBuntalWarmTarget != null) {
+            if (mBuntalWarmBytes != null && mBuntalWarmBytes.isDone()) {
+                cancelBuntalWarmWork();
+            } else {
+                pollWarmShort();
+                return;
+            }
+        }
+        retainWarmShorts(current, false);
+        for (Video next : nextWarmShorts(current)) {
+            if (containsWarmIdentity(mBuntalWarmFailed, next)) continue;
+            WarmShort existing = findWarmShort(next);
+            if (existing != null && existing.finished) continue;
+            mBuntalWarmTarget = next;
+            if (existing != null) {
+                startWarmBytes(current, existing);
+                return;
+            }
+            final String nextId = next.videoId;
+            final long request = mSafetyRequest;
+            final long generation = ++mBuntalWarmGeneration;
+            mBuntalWarmAction = verifiedFormat(next).subscribeOn(Schedulers.io())
+                    .timeout(12, TimeUnit.SECONDS).observeOn(AndroidSchedulers.mainThread())
+                    .subscribe(format -> {
+                        if (generation != mBuntalWarmGeneration) return;
+                        if (request != mSafetyRequest || getVideo() != current || mBuntalWarmTarget != next ||
+                                !canWarmShort(current) || !nextId.equals(next.videoId) || next.isContentBlocked() ||
+                                format.isUnplayable() || ContentSafetyPolicy.isRisky(format.getDescription(), format.getPlayabilityReason())) {
+                            mBuntalWarmFailed.add(next);
+                            finishWarmShort();
+                            return;
+                        }
+                        WarmShort entry = new WarmShort(next, format);
+                        mBuntalWarmEntries.add(entry);
+                        startWarmBytes(current, entry);
+                    }, error -> {
+                        if (generation != mBuntalWarmGeneration) return;
+                        mBuntalWarmFailed.add(next);
+                        finishWarmShort(); // Original verified playback remains the fallback.
+                    });
+            return;
+        }
+        // All currently available candidates were attempted; no extra page requests.
+    }
+    @Override
+    public void onPlay() { scheduleWarmShort(); }
+
+    @Override
+    public void onPause() { cancelBuntalWarmWork(); }
+
+    @Override
+    public void onBuffering() {
+        // Speculative work must yield to the current video.
+        cancelBuntalWarmWork();
+        scheduleWarmShort();
+    }
