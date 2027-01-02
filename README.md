@@ -2,7 +2,7 @@
   <img src="smarttubetv/src/main/res/drawable-xhdpi/buntal_launch_mark.png" alt="Deo TV" width="320" />
   <h1>Deo TV</h1>
   <p>A cinematic, remote-first video experience for Android TV and TV boxes.</p>
-  <p><strong>1.8.11 Aurora Adaptive UX 3.0 — Mobile navigation</strong> · Based on SmartTube 33.01 · Open source</p>
+  <p><strong>1.8.12 Aurora Adaptive UX 3.0 — Mobile Home & Adaptive Feed</strong> · Based on SmartTube 33.01 · Open source</p>
   <p><a href="#features">Features</a> · <a href="#build">Build</a> · <a href="#limitations-and-privacy">Limitations</a> · <a href="#credits-and-license">Credits</a></p>
 </div>
 
@@ -12,7 +12,7 @@ The RC1 feature baseline was reported working on a MECOOL KM2 Android TV box. Th
 
 ## Release status
 
-Aurora UX 2.0 versions 1.8.0–1.8.8 passed the acceptance checks reported by the project owner on MECOOL KM2. Version 1.8.9 passed all 24 owner-reported final TV acceptance checks. Version 1.8.10 passed 33 owner-reported TV, phone and tablet checks. Version 1.8.11 adds a native-density mobile navigation shell with menu, bottom tabs, back behavior and rotation state. Module pages are previews only; all actual content still opens the existing authenticated TV flow. Device acceptance pending. Quantitative performance comparison remains optional.
+Aurora UX 2.0 versions 1.8.0–1.8.8 passed the acceptance checks reported by the project owner on MECOOL KM2. Version 1.8.9 passed all 24 owner-reported final TV acceptance checks. Version 1.8.10 passed 33 owner-reported TV, phone and tablet checks. Version 1.8.11 passed all 42 owner-reported acceptance checks. Version 1.8.12 routes phones and tablets through the shared authenticated startup into a native feed, with Android device acceptance pending. Native mobile player, gestures, search and settings refinements remain later phases. Quantitative performance comparison remains optional.
 
 ## Design
 
@@ -45,7 +45,7 @@ Up/Down switching applies when the full player controls are hidden. Auto-next ru
 
 ## Build
 
-The manual **Build Deo TV signed release APK** workflow builds the pinned upstream source and runs the existing tests before signing. Configure the repository signing secrets with `bash setup-deo-signing.sh` on a trusted local device first. Run `gh workflow run build-deo.yml --ref main`. Download the `Deo-TV-build-result` artifact from the successful run. It contains `Deo_TV_1.8.9_release_universal.apk`, `SHA256.txt`, `SIGNING.txt` and `build.log`. A failed run does not publish an unsigned APK.
+The manual **Build Deo TV signed release APK** workflow builds the pinned upstream source and runs the existing tests before signing. Configure the repository signing secrets with `bash setup-deo-signing.sh` on a trusted local device first. Run `gh workflow run build-deo.yml --ref main`. Download the `Deo-TV-build-result` artifact from the successful run. It contains `Deo_TV_1.8.12_release_universal.apk`, `SHA256.txt`, `SIGNING.txt` and `build.log`. A failed run does not publish an unsigned APK.
 
 For local Linux builds, use JDK 17, Android SDK and accepted licenses; run `bash build-buntal.sh` to produce an intermediate APK. The signing step requires the same private key and credentials. Keep keys outside the repository.
 
@@ -93,3 +93,6 @@ Report issues in this repository (if Issues are enabled). Include the device mod
 ## Stable releases
 
 Signed APKs and checksums are available after successful publication at [Deo TV Releases](https://github.com/Pa1netration/Deo-TV/releases). Development repository is public. Android installation requires user approval.
+
+### Deo TV 1.8.12 — Mobile Home & Adaptive Feed
+Phone and tablet use the authenticated BrowsePresenter via a native, adaptive RecyclerView. TV uses the existing BrowseActivity. Existing playback and settings screens remain in use.

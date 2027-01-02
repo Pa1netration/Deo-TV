@@ -45,6 +45,9 @@ public class SplashPresenter extends BasePresenter<SplashView> {
     @SuppressLint("StaticFieldLeak")
     private static SplashPresenter sInstance;
     private static boolean sRunOnce;
+    private static volatile boolean sStartupAuthorized;
+
+    public static boolean isStartupAuthorized() { return sStartupAuthorized; }
     private boolean mRunPerInstance;
     private final List<IntentProcessor> mIntentChain = new ArrayList<>();
     private String mBridgePackageName;
@@ -71,6 +74,7 @@ public class SplashPresenter extends BasePresenter<SplashView> {
     }
 
     public static void unhold() {
+        sStartupAuthorized = false;
         if (sInstance != null) {
             Utils.removeCallbacks(sInstance.mRunAppInitTasks, sInstance.mCheckForUpdatesTask, sInstance.mWarmUpCacheTask);
         }
@@ -114,7 +118,10 @@ public class SplashPresenter extends BasePresenter<SplashView> {
         Utils.postDelayed(mCheckForUpdatesTask, UPDATES_CHECK_DELAY_MS);
         Utils.updateRemoteControlService(getContext());
 
-        checkMasterPassword(() -> applyNewIntent(getView().getNewIntent()));
+        checkMasterPassword(() -> {
+            sStartupAuthorized = true;
+            applyNewIntent(getView().getNewIntent());
+        });
 
         showAccountSelectionIfNeeded(); // should be placed after Intent chain
         checkAccountPassword();

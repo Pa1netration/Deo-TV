@@ -4,6 +4,10 @@ import com.liskovsoft.youtubeapi.service.YouTubeServiceManager;
 
 import android.os.Build.VERSION;
 import android.os.SystemClock;
+import android.app.Activity;
+import com.liskovsoft.smartyoutubetv2.tv.ui.adaptive.AdaptiveDeviceDetector;
+import com.liskovsoft.smartyoutubetv2.tv.ui.adaptive.AdaptiveDevicePolicy;
+import com.liskovsoft.smartyoutubetv2.tv.ui.adaptive.MobileBrowseActivity;
 
 import androidx.annotation.NonNull;
 import androidx.multidex.MultiDexApplication;
@@ -122,17 +126,19 @@ public class MainApplication extends MultiDexApplication implements Configuratio
 
         Class<? extends AppDialogActivity> dialogClass = getDialogClass();
 
-        viewManager.setRoot(BrowseActivity.class);
+        Class<? extends Activity> browseClass = AdaptiveDeviceDetector.detect(this) == AdaptiveDevicePolicy.Mode.TV
+                ? BrowseActivity.class : MobileBrowseActivity.class;
+        viewManager.setRoot(browseClass);
         viewManager.register(SplashView.class, SplashActivity.class); // no parent, because it's root activity
-        viewManager.register(BrowseView.class, BrowseActivity.class); // no parent, because it's root activity
-        viewManager.register(PlaybackView.class, PlaybackActivity.class, BrowseActivity.class);
-        viewManager.register(AppDialogView.class, dialogClass, BrowseActivity.class);
-        viewManager.register(SearchView.class, SearchTagsActivity.class, BrowseActivity.class);
-        viewManager.register(SignInView.class, SignInActivity.class, BrowseActivity.class);
-        viewManager.register(AddDeviceView.class, AddDeviceActivity.class, BrowseActivity.class);
-        viewManager.register(ChannelView.class, ChannelActivity.class, BrowseActivity.class);
-        viewManager.register(ChannelUploadsView.class, ChannelUploadsActivity.class, BrowseActivity.class);
-        viewManager.register(WebBrowserView.class, WebBrowserActivity.class, BrowseActivity.class);
+        viewManager.register(BrowseView.class, browseClass); // no parent, because it's root activity
+        viewManager.register(PlaybackView.class, PlaybackActivity.class, browseClass);
+        viewManager.register(AppDialogView.class, dialogClass, browseClass);
+        viewManager.register(SearchView.class, SearchTagsActivity.class, browseClass);
+        viewManager.register(SignInView.class, SignInActivity.class, browseClass);
+        viewManager.register(AddDeviceView.class, AddDeviceActivity.class, browseClass);
+        viewManager.register(ChannelView.class, ChannelActivity.class, browseClass);
+        viewManager.register(ChannelUploadsView.class, ChannelUploadsActivity.class, browseClass);
+        viewManager.register(WebBrowserView.class, WebBrowserActivity.class, browseClass);
     }
 
     /**

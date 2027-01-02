@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.12 — Mobile Home & Adaptive Feed
+
+- Route mobile and tablet launch through the original SplashPresenter into a native BrowseView.
+- Use the shared filtered Home feed, Continue Watching, responsive cards, refresh and per-row continuation.
+- Preserve TV browse and existing player, signing and updater.
+
 ## 1.8.11 — Aurora Adaptive UX 3.0 / Mobile Navigation
 - Native-density mobile shell with hamburger menu, bottom navigation, localized page labels and Android Back behavior.
 - Preserve selected page and menu state on activity recreation.

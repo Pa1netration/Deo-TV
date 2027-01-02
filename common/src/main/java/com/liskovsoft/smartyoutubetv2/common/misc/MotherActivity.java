@@ -91,7 +91,7 @@ public class MotherActivity extends FragmentActivity {
             //}
         }
 
-        if (mIsOculusQuestFixEnabled && VERSION.SDK_INT != 26) {
+        if (!usesNativeDisplayMetrics() && mIsOculusQuestFixEnabled && VERSION.SDK_INT != 26) {
             setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
         }
 
@@ -198,7 +198,7 @@ public class MotherActivity extends FragmentActivity {
 
         if (context != null) {
             // NOTE: Use only cached metrics. Because metrics creation involves using WindowManager, which isn't available at this stage.
-            contextWrapper = LocaleContextWrapper.wrap(context, LocaleUpdater.getSavedLocale(context), sCachedDisplayMetrics);
+            contextWrapper = LocaleContextWrapper.wrap(context, LocaleUpdater.getSavedLocale(context), usesNativeDisplayMetrics() ? null : sCachedDisplayMetrics);
         }
 
         super.attachBaseContext(contextWrapper);
@@ -257,8 +257,17 @@ public class MotherActivity extends FragmentActivity {
         }
     }
 
+    /** Only the native mobile browse screen opts out of the TV density policy. */
+    protected boolean usesNativeDisplayMetrics() { return false; }
+
     private void initDpi() {
-        getResources().getDisplayMetrics().setTo(getDisplayMetrics(this));
+        if (usesNativeDisplayMetrics()) {
+            DisplayMetrics nativeMetrics = new DisplayMetrics();
+            getWindowManager().getDefaultDisplay().getMetrics(nativeMetrics);
+            getResources().getDisplayMetrics().setTo(nativeMetrics);
+        } else {
+            getResources().getDisplayMetrics().setTo(getDisplayMetrics(this));
+        }
     }
 
     private DisplayMetrics getDisplayMetrics(Context context) {
@@ -294,7 +303,7 @@ public class MotherActivity extends FragmentActivity {
     }
 
     private void applyFullscreenModeIfNeeded() {
-        if (mIsFullscreenModeEnabled) {
+        if (mIsFullscreenModeEnabled && !usesNativeDisplayMetrics()) {
             // Most of the fullscreen tweaks could be performed in styles but not all.
             // E.g. Hide bottom navigation bar (couldn't be done in styles).
             Helpers.makeActivityFullscreen2(this);

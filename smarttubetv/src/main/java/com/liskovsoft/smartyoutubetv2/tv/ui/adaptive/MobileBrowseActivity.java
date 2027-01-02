@@ -1,0 +1,397 @@
+package com.liskovsoft.smartyoutubetv2.tv.ui.adaptive;
+
+import android.content.res.Configuration;
+import android.content.Intent;
+import android.os.Build;
+import android.view.WindowManager;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.os.Bundle;
+import android.text.TextUtils;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.GridLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+import com.bumptech.glide.Glide;
+import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
+import com.liskovsoft.smartyoutubetv2.common.app.models.data.BrowseSection;
+import com.liskovsoft.smartyoutubetv2.common.app.models.data.SettingsGroup;
+import com.liskovsoft.smartyoutubetv2.common.app.models.data.SettingsItem;
+import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
+import com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup;
+import com.liskovsoft.smartyoutubetv2.common.app.models.errors.ErrorFragmentData;
+import com.liskovsoft.smartyoutubetv2.common.app.models.errors.PasswordError;
+import com.liskovsoft.smartyoutubetv2.common.app.presenters.BrowsePresenter;
+import com.liskovsoft.smartyoutubetv2.common.app.presenters.SearchPresenter;
+import com.liskovsoft.smartyoutubetv2.common.app.presenters.SplashPresenter;
+import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.AccountSelectionPresenter;
+import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
+import com.liskovsoft.smartyoutubetv2.common.utils.SimpleEditDialog;
+import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
+import com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity;
+import com.liskovsoft.smartyoutubetv2.common.app.presenters.settings.AboutSettingsPresenter;
+import com.liskovsoft.smartyoutubetv2.common.app.presenters.settings.GeneralSettingsPresenter;
+import com.liskovsoft.smartyoutubetv2.common.app.views.BrowseView;
+import com.liskovsoft.smartyoutubetv2.common.prefs.AccountsData;
+import com.liskovsoft.smartyoutubetv2.common.prefs.BlockedChannelData;
+import com.liskovsoft.smartyoutubetv2.tv.R;
+import com.liskovsoft.smartyoutubetv2.tv.ui.common.LeanbackActivity;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/** Native mobile BrowseView; all content requests go through the existing authenticated presenter. */
+public final class MobileBrowseActivity extends LeanbackActivity implements BrowseView {
+    private static final int BG = 0xff0b0e19, PANEL = 0xff192233, ACCENT = 0xffb9adff, MUTED = 0xffb9c1d3;
+    private static final int TITLE = 0, CARD = 1, RESUME = 2, MORE = 3, ACTION = 4;
+    private final List<BrowseSection> sections = new ArrayList<>();
+    private final Map<Integer, Row> groups = new LinkedHashMap<>();
+    private final List<Entry> entries = new ArrayList<>();
+    private BrowsePresenter presenter;
+    private BrowseSection selected;
+    private SettingsGroup settings;
+    private ErrorFragmentData error;
+    private boolean menuOpen, loading, destroyed, resumed;
+    private FrameLayout body;
+    private LinearLayout nav, menuPanel;
+    private ScrollView menuScroll;
+    private RecyclerView feed;
+    private GridLayoutManager grid;
+    private FeedAdapter adapter;
+    private ProgressBar progress;
+    private TextView heading;
+    private Button menuButton;
+
+    private static final class Row {
+        VideoGroup group;
+        final List<Video> videos = new ArrayList<>();
+        String requestedKey;
+    }
+    private static final class Entry {
+        final int type; final String title; final Video video; final Row row; final Runnable action;
+        Entry(int type, String title, Video video, Row row, Runnable action) {
+            this.type=type; this.title=title; this.video=video; this.row=row; this.action=action;
+        }
+    }
+
+    @Override protected boolean usesNativeDisplayMetrics() { return true; }
+
+    @Override public void onCreate(Bundle state) {
+        super.onCreate(state);
+        if (!SplashPresenter.isStartupAuthorized()) {
+            Intent launch = new Intent(this, SplashActivity.class);
+            launch.setAction(Intent.ACTION_MAIN);
+            launch.addCategory(Intent.CATEGORY_LAUNCHER);
+            startActivity(launch);
+            if (Build.VERSION.SDK_INT >= 21) finishAndRemoveTask(); else super.finishReally();
+            return;
+        }
+        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        getWindow().getDecorView().setSystemUiVisibility(0);
+        getWindow().setStatusBarColor(BG);
+        getWindow().setNavigationBarColor(PANEL);
+        buildShell();
+        presenter = BrowsePresenter.instance(this);
+        presenter.setView(this);
+        presenter.onViewInitialized();
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (presenter == null) return;
+        resumed = true;
+        if (presenter.getView() != this) {
+            presenter.setView(this);
+            presenter.onViewInitialized();
+        }
+        if (locked()) { clearFeed(); setMenu(false); rebuild(); }
+        else if (selected != null && selected.getData() instanceof PasswordError) presenter.updateSections();
+        else if (selected != null && !permittedSection(selected)) presenter.updateSections();
+        else rebuild();
+        updateNav();
+        presenter.onViewResumed();
+    }
+    @Override protected void onPause() {
+        resumed = false;
+        if (presenter != null && presenter.getView() == this) presenter.onViewPaused();
+        super.onPause();
+    }
+    @Override protected void onDestroy() {
+        destroyed = true;
+        if (presenter != null && presenter.getView() == this) presenter.onViewDestroyed();
+        if (feed != null) feed.setAdapter(null);
+        groups.clear(); entries.clear();
+        super.onDestroy();
+    }
+    @Override public void onConfigurationChanged(Configuration config) {
+        super.onConfigurationChanged(config);
+        if (grid != null) { grid.setSpanCount(columns()); adapter.notifyDataSetChanged(); }
+    }
+
+    private boolean locked() {
+        AccountsData data = AccountsData.instance(this);
+        return data.getAccountPassword() != null && !data.isPasswordAccepted();
+    }
+    private boolean childMode() { return GeneralData.instance(this).isChildModeEnabled(); }
+    private boolean permittedSection(BrowseSection section) {
+        if (section == null || !childMode()) return true;
+        int id = section.getId();
+        return section.getType() == BrowseSection.TYPE_ERROR || id == MediaGroup.TYPE_HISTORY ||
+                id == MediaGroup.TYPE_USER_PLAYLISTS || id == MediaGroup.TYPE_SUBSCRIPTIONS ||
+                id == MediaGroup.TYPE_CHANNEL_UPLOADS || id == MediaGroup.TYPE_SETTINGS;
+    }
+    private boolean allowed(Video video) {
+        return !locked() && permittedSection(selected) && video != null && !video.isContentBlocked() && !video.isContinuation()
+                && !BlockedChannelData.instance(this).containsChannel(video.channelId, video.getAuthor());
+    }
+    private boolean liveView() { return !destroyed && presenter != null && presenter.getView() == this; }
+    private int columns() {
+        int width = getResources().getConfiguration().screenWidthDp;
+        return width >= 900 ? 3 : width >= 600 ? 2 : 1;
+    }
+    private int dp(int n) { return Math.round(n * getResources().getDisplayMetrics().density); }
+    private LinearLayout vertical() { LinearLayout v = new LinearLayout(this); v.setOrientation(LinearLayout.VERTICAL); return v; }
+    private TextView label(String value, int sp, int color) {
+        TextView v = new TextView(this); v.setText(value); v.setTextSize(sp); v.setTextColor(color); return v;
+    }
+    private Button button(String name, Runnable action) {
+        Button b = new Button(this); b.setText(name); b.setAllCaps(false); b.setTextColor(Color.WHITE);
+        b.setTextSize(14); b.setMinHeight(dp(48)); b.setMinimumHeight(dp(48)); b.setMinWidth(0); b.setMinimumWidth(0);
+        b.setPadding(dp(6), dp(4), dp(6), dp(4)); b.setOnClickListener(v -> action.run()); return b;
+    }
+    private void buildShell() {
+        LinearLayout root = vertical(); root.setBackgroundColor(BG);
+        LinearLayout top = new LinearLayout(this); top.setGravity(Gravity.CENTER_VERTICAL); top.setBackgroundColor(PANEL);
+        menuButton = button("☰", () -> setMenu(!menuOpen)); top.addView(menuButton, new LinearLayout.LayoutParams(dp(48), dp(56)));
+        TextView brand = label("Deo TV", 20, Color.WHITE); brand.setTypeface(null, Typeface.BOLD);
+        top.addView(brand, new LinearLayout.LayoutParams(0, -2, 1));
+        if (!childMode()) top.addView(button(getString(R.string.deo_nav_search), this::openSearch));
+        top.addView(button(getString(R.string.deo_nav_account), () -> guarded(() -> AccountSelectionPresenter.instance(this).nextAccountOrDialog())));
+        root.addView(top, new LinearLayout.LayoutParams(-1,-2));
+        LinearLayout bar = new LinearLayout(this); bar.setGravity(Gravity.CENTER_VERTICAL);
+        heading = label(getString(R.string.deo_nav_home), 21, Color.WHITE); heading.setPadding(dp(12),0,0,0);
+        bar.addView(heading, new LinearLayout.LayoutParams(0,-2,1));
+        bar.addView(button(getString(R.string.deo_feed_refresh), this::refresh)); root.addView(bar);
+        progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal); progress.setIndeterminate(true); progress.setVisibility(View.GONE);
+        root.addView(progress, new LinearLayout.LayoutParams(-1,dp(4)));
+        body = new FrameLayout(this); root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
+        feed = new RecyclerView(this); feed.setPadding(dp(6),dp(4),dp(6),dp(8)); feed.setClipToPadding(false);
+        grid = new GridLayoutManager(this, columns());
+        grid.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() { @Override public int getSpanSize(int p) {
+            return p < entries.size() && entries.get(p).type == CARD ? 1 : grid.getSpanCount();
+        }});
+        adapter = new FeedAdapter(); feed.setLayoutManager(grid); feed.setAdapter(adapter); feed.setItemAnimator(null);
+        body.addView(feed, new FrameLayout.LayoutParams(-1,-1));
+        menuScroll = new ScrollView(this); menuScroll.setBackgroundColor(PANEL); menuPanel = vertical();
+        menuScroll.addView(menuPanel); menuScroll.setVisibility(View.GONE); body.addView(menuScroll,new FrameLayout.LayoutParams(-1,-1));
+        nav = new LinearLayout(this); nav.setBackgroundColor(PANEL); root.addView(nav,new LinearLayout.LayoutParams(-1,-2));
+        setContentView(root); setMenu(false);
+    }
+    private void guarded(Runnable action) {
+        if (!liveView()) return;
+        if (locked()) { showError(new PasswordError(this)); return; }
+        setMenu(false); action.run();
+    }
+    private void openSearch() {
+        if (!childMode()) guarded(() -> SearchPresenter.instance(this).startSearch(null));
+    }
+    private void guardedSettings(Runnable action) {
+        guarded(() -> {
+            String password = GeneralData.instance(this).getSettingsPassword();
+            if (password == null) { action.run(); return; }
+            SimpleEditDialog.showPassword(this, getString(com.liskovsoft.smartyoutubetv2.common.R.string.enter_settings_password), null,
+                value -> {
+                    if (!liveView() || locked() || !Utils.passwordMatch(password, value)) return false;
+                    action.run(); return true;
+                });
+        });
+    }
+    private void refresh() {
+        if (!liveView()) return;
+        if (locked()) { showError(new PasswordError(this)); return; }
+        if (selected != null && permittedSection(selected) && selected.getType() != BrowseSection.TYPE_ERROR) {
+            clearFeed(); rebuild(); presenter.refresh(false);
+        } else presenter.updateSections();
+    }
+    private void setMenu(boolean open) {
+        menuOpen = open && !locked();
+        menuButton.setText(menuOpen ? "×" : "☰");
+        menuButton.setContentDescription(getString(menuOpen ? R.string.deo_nav_close : R.string.deo_nav_menu));
+        feed.setVisibility(menuOpen ? View.GONE : View.VISIBLE);
+        menuScroll.setVisibility(menuOpen ? View.VISIBLE : View.GONE);
+        updateNav();
+    }
+    private void updateNav() {
+        if (nav == null) return;
+        nav.removeAllViews(); menuPanel.removeAllViews();
+        if (locked()) return;
+        quick(MediaGroup.TYPE_HOME, R.string.deo_nav_home); quick(MediaGroup.TYPE_SHORTS,R.string.deo_nav_shorts); quick(MediaGroup.TYPE_HISTORY,R.string.deo_nav_history);
+        Button m = button(getString(R.string.deo_nav_menu), () -> setMenu(!menuOpen)); nav.addView(m,new LinearLayout.LayoutParams(0,-2,1));
+        for (BrowseSection s : sections) {
+            if (!permittedSection(s)) continue;
+            Button b = button(s.getTitle(), () -> choose(s.getId())); b.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+            b.setTextColor(selected != null && selected.getId()==s.getId()?ACCENT:Color.WHITE); menuPanel.addView(b,new LinearLayout.LayoutParams(-1,-2));
+        }
+        if (!childMode()) menuPanel.addView(button(getString(R.string.deo_nav_search), this::openSearch));
+        menuPanel.addView(button(getString(R.string.deo_nav_account), () -> guarded(() -> AccountSelectionPresenter.instance(this).nextAccountOrDialog())));
+        menuPanel.addView(button(getString(R.string.deo_nav_settings), () -> guardedSettings(() -> GeneralSettingsPresenter.instance(this).show())));
+        menuPanel.addView(button(getString(R.string.deo_nav_update), () -> guardedSettings(() -> AboutSettingsPresenter.instance(this).show())));
+        menuPanel.addView(button(getString(R.string.deo_nav_about), () -> guardedSettings(() -> AboutSettingsPresenter.instance(this).show())));
+    }
+    private void quick(int id,int name) {
+        Button b=button(getString(name), () -> choose(id)); b.setTextSize(12);
+        b.setTextColor(selected!=null && selected.getId()==id && !menuOpen?ACCENT:Color.WHITE);
+        b.setEnabled(find(id)>=0 && permittedSection(sections.get(find(id)))); nav.addView(b,new LinearLayout.LayoutParams(0,-2,1));
+    }
+    private int find(int id) { for(int i=0;i<sections.size();i++) if(sections.get(i).getId()==id) return i; return -1; }
+    private void choose(int id) { if (!locked() && liveView()) {int index=find(id); if(index>=0 && permittedSection(sections.get(index))) selectSection(index,true);} }
+    @Override public void onBackPressed() {
+        if(menuOpen) setMenu(false);
+        else if(!locked() && selected!=null && selected.getId()!=MediaGroup.TYPE_HOME && find(MediaGroup.TYPE_HOME)>=0) choose(MediaGroup.TYPE_HOME);
+        else super.onBackPressed();
+    }
+    @Override public void addSection(int index, BrowseSection section) {
+        if(section==null) return; int old=find(section.getId()); if(old>=0) sections.remove(old);
+        sections.add(index<0?sections.size():Math.min(index,sections.size()),section); updateNav();
+    }
+    @Override public void removeSection(BrowseSection section) { if(section!=null){int i=find(section.getId());if(i>=0)sections.remove(i);} updateNav(); }
+    @Override public void removeAllSections() { sections.clear(); selected=null; clearFeed(); rebuild(); updateNav(); }
+    @Override public void selectSection(int index, boolean focusOnContent) {
+        if(!liveView() || sections.isEmpty()) return;
+        BrowseSection next=sections.get(Math.max(0,Math.min(index,sections.size()-1)));
+        if(locked() && !(next.getData() instanceof PasswordError)) {showError(new PasswordError(this));return;}
+        if (!permittedSection(next)) {
+            for (BrowseSection candidate : sections) if (permittedSection(candidate)) {
+                next = candidate; break;
+            }
+            if (!permittedSection(next)) {selected=null;clearFeed();rebuild();return;}
+        }
+        if(selected==next && presenter.getCurrentSection()==next) {setMenu(false);return;}
+        selected=next; clearFeed(); heading.setText(next.getTitle()); setMenu(false); rebuild(); feed.scrollToPosition(0);
+        presenter.onSectionFocused(next.getId());
+        if(next.getData() instanceof ErrorFragmentData) showError((ErrorFragmentData)next.getData());
+    }
+    private void clearFeed() { groups.clear(); settings=null; error=null; loading=false; if(progress!=null)progress.setVisibility(View.GONE); }
+    @Override public void clearSection(BrowseSection section) { if(section==null || selected==null || selected.getId()==section.getId()){clearFeed();rebuild();} }
+    @Override public void updateSection(VideoGroup group) {
+        if(!liveView() || group==null || locked() || !permittedSection(selected)) return;
+        if(group.getSection()!=null && (selected==null || group.getSection().getId()!=selected.getId())) return;
+        int action=group.getAction(); List<Video> incoming=group.getVideos();
+        if(action==VideoGroup.ACTION_REMOVE || action==VideoGroup.ACTION_REMOVE_AUTHOR || action==VideoGroup.ACTION_SYNC) {
+            for(Row row:groups.values()) {
+                for(Video item:incoming) {
+                    if(action==VideoGroup.ACTION_SYNC) { for(Video old:row.videos) if(old.equals(item)) old.sync(item); }
+                    else for (int i=row.videos.size()-1;i>=0;i--) {
+                        Video v=row.videos.get(i);
+                        boolean remove=action==VideoGroup.ACTION_REMOVE ? v.equals(item) :
+                            item.channelId!=null ? item.channelId.equals(v.channelId) : item.getAuthor()!=null && item.getAuthor().equals(v.getAuthor());
+                        if(remove)row.videos.remove(i);
+                    }
+                }
+            }
+        } else {
+            if(action==VideoGroup.ACTION_REPLACE) {
+                if(group.getId()==VideoGroup.BUNTAL_CONTINUE_WATCHING_ID) groups.remove(group.getId());
+                else {groups.clear();settings=null;}
+            }
+            if(!incoming.isEmpty()) {
+                Row row=groups.get(group.getId()); if(row==null){row=new Row();groups.put(group.getId(),row);}
+                row.group=group;
+                List<Video> newItems=new ArrayList<>();
+                for(Video v:incoming) if(allowed(v) && !row.videos.contains(v) && !newItems.contains(v)) newItems.add(v);
+                if(action==VideoGroup.ACTION_PREPEND)row.videos.addAll(0,newItems); else row.videos.addAll(newItems);
+                error=null;
+            }
+        }
+        rebuild();
+    }
+    @Override public void updateSection(SettingsGroup group) { if(liveView()&&!locked()&&permittedSection(selected)){settings=group;rebuild();} }
+    @Override public void showError(ErrorFragmentData data) { if(!destroyed){error=data;rebuild();} }
+    @Override public void showProgressBar(boolean show) { if(!destroyed){loading=show;progress.setVisibility(show?View.VISIBLE:View.GONE); if(!show)rebuild();} }
+    @Override public boolean isProgressBarShowing() { return loading; }
+    @Override public boolean isEmpty() { for(Row r:groups.values())for(Video v:r.videos)if(allowed(v))return false;return settings==null||settings.isEmpty(); }
+    @Override public void focusOnContent() { if(feed!=null)feed.requestFocus(); }
+    @Override public void selectSectionItem(int index) { if(index>=0&&index<entries.size())feed.scrollToPosition(index); }
+    @Override public void selectSectionItem(Video item) { if(item!=null)for(int i=0;i<entries.size();i++)if(item.equals(entries.get(i).video)){feed.scrollToPosition(i);break;} }
+    @Override public void updateBadge() { }
+
+    private void rebuild() {
+        if(destroyed || adapter==null)return;
+        entries.clear();
+        if(locked()) {
+            PasswordError password=new PasswordError(this); entries.add(new Entry(ACTION,password.getActionText(),null,null,password::onAction));
+        } else {
+            Row resume=groups.get(VideoGroup.BUNTAL_CONTINUE_WATCHING_ID); if(resume!=null)appendRow(resume,true);
+            for(Map.Entry<Integer,Row> pair:groups.entrySet())if(pair.getKey()!=VideoGroup.BUNTAL_CONTINUE_WATCHING_ID)appendRow(pair.getValue(),false);
+            if(settings!=null&&!settings.isEmpty())for(SettingsItem item:settings.getItems())entries.add(new Entry(ACTION,item.title,null,null,() -> guardedSettings(item.onClick)));
+            if(error!=null){if(!TextUtils.isEmpty(error.getMessage()))entries.add(new Entry(TITLE,error.getMessage(),null,null,null));if(!TextUtils.isEmpty(error.getActionText())){ErrorFragmentData shown=error;entries.add(new Entry(ACTION,shown.getActionText(),null,null,() -> {if(liveView()&&!locked())shown.onAction();}));}}
+            else if(entries.isEmpty()&&!loading&&selected!=null)entries.add(new Entry(TITLE,getString(R.string.deo_feed_empty),null,null,null));
+        }
+        adapter.notifyDataSetChanged();
+    }
+    private void appendRow(Row row, boolean resume) {
+        boolean has=false;for(Video v:row.videos)if(allowed(v)){has=true;break;} if(!has)return;
+        if(!TextUtils.isEmpty(row.group.getTitle()))entries.add(new Entry(TITLE,row.group.getTitle(),null,null,null));
+        if(resume)entries.add(new Entry(RESUME,null,null,row,null));
+        else {
+            for(Video v:row.videos)if(allowed(v))entries.add(new Entry(CARD,null,v,row,null));
+            if(row.group.getMediaGroup()!=null&&!TextUtils.isEmpty(row.group.getNextPageKey())) entries.add(new Entry(MORE,getString(R.string.deo_feed_more),null,row,null));
+        }
+    }
+    private void more(Row row) {
+        if(!liveView()||locked()||!permittedSection(selected)||loading||row==null||row.group.getMediaGroup()==null||row.videos.isEmpty())return;
+        String key=row.group.getNextPageKey();if(TextUtils.isEmpty(key))return;
+        // The presenter owns the continuation and safety filtering. Throttle duplicate taps.
+        if(key.equals(row.requestedKey))return;
+        row.requestedKey=key; feed.postDelayed(() -> {if(key.equals(row.requestedKey))row.requestedKey=null;}, 2500);
+        presenter.onScrollEnd(row.videos.get(row.videos.size()-1));
+    }
+    private void openVideo(Video v) { if(liveView()&&resumed&&allowed(v)){presenter.onVideoItemSelected(v);presenter.onVideoItemClicked(v);} }
+    private void bindCard(LinearLayout card,Video video,int fixedWidth) {
+        card.removeAllViews(); card.setPadding(dp(6),dp(6),dp(6),dp(12));
+        if(!allowed(video))return;
+        ImageView image=new ImageView(this); image.setScaleType(ImageView.ScaleType.CENTER_CROP); image.setBackgroundColor(PANEL);
+        int width=fixedWidth>0?fixedWidth:Math.max(dp(120),(getResources().getDisplayMetrics().widthPixels-dp(24))/columns()-dp(12));
+        card.addView(image,new LinearLayout.LayoutParams(-1,width*9/16));
+        if(!TextUtils.isEmpty(video.getCardImageUrl()))Glide.with(this).load(video.getCardImageUrl()).into(image);
+        if(video.percentWatched>0&&video.percentWatched<100){ProgressBar watched=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);watched.setMax(100);watched.setProgress(Math.round(video.percentWatched));card.addView(watched,new LinearLayout.LayoutParams(-1,dp(4)));}
+        TextView title=label(video.getTitle(),16,Color.WHITE);title.setMaxLines(2);title.setEllipsize(TextUtils.TruncateAt.END);card.addView(title);
+        if(!TextUtils.isEmpty(video.getAuthor()))card.addView(label(video.getAuthor(),13,MUTED));
+        if(!TextUtils.isEmpty(video.badge))card.addView(label(video.badge,12,ACCENT));
+        card.setFocusable(true);card.setContentDescription(video.getTitle());card.setOnClickListener(v -> openVideo(video));
+        card.setOnLongClickListener(v -> {if(liveView()&&allowed(video)){presenter.onVideoItemLongClicked(video);return true;}return false;});
+    }
+    private void clearCardImages(View v) {
+        if(v instanceof ImageView) Glide.with(getApplicationContext()).clear(v);
+        else if(v instanceof ViewGroup){ViewGroup g=(ViewGroup)v;for(int i=0;i<g.getChildCount();i++)clearCardImages(g.getChildAt(i));}
+    }
+    private final class FeedAdapter extends RecyclerView.Adapter<Holder> {
+        @Override public int getItemCount(){return entries.size();}
+        @Override public int getItemViewType(int position){return entries.get(position).type;}
+        @NonNull @Override public Holder onCreateViewHolder(@NonNull ViewGroup parent,int type){
+            LinearLayout v=vertical();v.setLayoutParams(new RecyclerView.LayoutParams(-1,-2));return new Holder(v);
+        }
+        @Override public void onBindViewHolder(@NonNull Holder holder,int pos){
+            LinearLayout card=holder.container;clearCardImages(card);card.removeAllViews();card.setOnClickListener(null);card.setOnLongClickListener(null);card.setFocusable(false);card.setContentDescription(null);card.setPadding(dp(6),dp(6),dp(6),dp(6));
+            Entry e=entries.get(pos);
+            if(e.type==CARD)bindCard(card,e.video,0);
+            else if(e.type==TITLE){TextView t=label(e.title,18,Color.WHITE);t.setTypeface(null,Typeface.BOLD);card.addView(t);}
+            else if(e.type==MORE)card.addView(button(e.title,()->more(e.row)));
+            else if(e.type==ACTION)card.addView(button(e.title,e.action));
+            else if(e.type==RESUME){HorizontalScrollView scroll=new HorizontalScrollView(MobileBrowseActivity.this);LinearLayout row=new LinearLayout(MobileBrowseActivity.this);scroll.addView(row);int w=dp(184);for(Video v:e.row.videos)if(allowed(v)){LinearLayout tile=vertical();row.addView(tile,new LinearLayout.LayoutParams(w,-2));bindCard(tile,v,w-dp(12));}card.addView(scroll);}
+        }
+        @Override public void onViewRecycled(@NonNull Holder holder){clearCardImages(holder.container);holder.container.removeAllViews();super.onViewRecycled(holder);}
+    }
+    private static final class Holder extends RecyclerView.ViewHolder {final LinearLayout container;Holder(LinearLayout v){super(v);container=v;}}
+}

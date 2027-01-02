@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="deo_feed_refresh">Muat semula</string>
+    <string name="deo_feed_more">Muat lagi</string>
+    <string name="deo_feed_empty">Tiada video tersedia. Muat semula atau periksa sambungan.</string>
+</resources>
