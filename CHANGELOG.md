@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.8.10 — Aurora Adaptive UX 3.0 / Universal Device Detection & Architecture
+- Make Leanback optional and route the standard Android launcher using television mode, Leanback, television feature, touchscreen and smallest screen width.
+- Keep original TV Leanback launcher and deep-link activity; phone/tablet entry uses native-density preview and forwards to existing authenticated splash.
+- Preserve package identity, signing, updater and safety logic. Dedicated mobile layouts and persistent manual override remain future work. Device acceptance pending.
+
 ## 1.8.9 — Aurora UX 2.0 / Final Stable Release candidate
 - Freeze the tested 1.8.8 TV behavior; update release version and documentation only.
 - Preserve package identity, signing, updater, safety filtering and rolling preload depth.

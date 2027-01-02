@@ -2,7 +2,7 @@
   <img src="smarttubetv/src/main/res/drawable-xhdpi/buntal_launch_mark.png" alt="Deo TV" width="320" />
   <h1>Deo TV</h1>
   <p>A cinematic, remote-first video experience for Android TV and TV boxes.</p>
-  <p><strong>1.8.9 Aurora UX 2.0 — Final Stable Release</strong> · Based on SmartTube 33.01 · Open source</p>
+  <p><strong>1.8.10 Aurora Adaptive UX 3.0 — Universal foundation</strong> · Based on SmartTube 33.01 · Open source</p>
   <p><a href="#features">Features</a> · <a href="#build">Build</a> · <a href="#limitations-and-privacy">Limitations</a> · <a href="#credits-and-license">Credits</a></p>
 </div>
 
@@ -12,7 +12,7 @@ The RC1 feature baseline was reported working on a MECOOL KM2 Android TV box. Th
 
 ## Release status
 
-Aurora UX 2.0 versions 1.8.0–1.8.8 passed the acceptance checks reported by the project owner on MECOOL KM2. Version 1.8.9 is the final TV baseline candidate, pending device acceptance. Quantitative performance comparison is optional and no numerical performance gain is claimed. Mobile and tablet interfaces are planned for Aurora Adaptive UX 3.0; they are not implemented in this release.
+Aurora UX 2.0 versions 1.8.0–1.8.8 passed the acceptance checks reported by the project owner on MECOOL KM2. Version 1.8.9 passed all 24 owner-reported final TV acceptance checks. Version 1.8.10 makes Leanback optional and routes the standard launcher by device classification. Phones and tablets receive a native-density preview entry screen; actual browsing and playback still use the existing authenticated TV flow. Dedicated mobile feeds, settings, player, and manual mode override are not implemented yet. Android build and device acceptance are pending. Quantitative performance comparison remains optional.
 
 ## Design
 

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="deo_adaptive_title">Deo TV Universal</string>
+    <string name="deo_adaptive_mobile">Mod smartphone dikesan</string>
+    <string name="deo_adaptive_tablet">Mod tablet dikesan</string>
+    <string name="deo_adaptive_preview">Adaptive UI sedang dibangunkan. Teruskan ke antara muka TV sedia ada untuk menggunakan Deo TV. Feed dan kawalan pemain mobile akan ditambah dalam keluaran seterusnya.</string>
+    <string name="deo_adaptive_open_legacy">Buka antara muka TV sedia ada</string>
+</resources>

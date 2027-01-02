@@ -1,0 +1,5 @@
+Deo TV 1.8.10 / 2514 — Universal Device Detection & Architecture
+Baseline: 1.8.9, owner-reported 24/24 TV acceptance.
+Run python -B prepare-deo-1.8.10.py --check and then without --check from repo root.
+Standard launcher detects TV, phone or tablet; TV Leanback launcher and all deep links retain original SplashActivity. The alternate launcher alias remains unchanged and may bypass preview. The phone/tablet screen is a foundation only, with a button forwarding to existing authenticated TV splash. No independent mobile content pipeline, persistent display-mode override or mobile player yet. No changes to safety, package, signing, updater, or ABI configuration. Device detection is heuristic: non-touch devices default to TV; some touch-capable generic boxes may be misclassified. Existing TV UI is fallback, not guaranteed usable on phones. Android build/device testing pending.
+Run pure Java policy test: javac -d /tmp/deo-adaptive-test smarttubetv/src/main/java/com/liskovsoft/smartyoutubetv2/tv/ui/adaptive/AdaptiveDevicePolicy.java tools/deo-adaptive-tests/AdaptiveDevicePolicyTest.java && java -cp /tmp/deo-adaptive-test AdaptiveDevicePolicyTest

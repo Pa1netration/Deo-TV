@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="deo_adaptive_title">Deo TV Universal</string>
+    <string name="deo_adaptive_mobile">Mobile mode detected</string>
+    <string name="deo_adaptive_tablet">Tablet mode detected</string>
+    <string name="deo_adaptive_preview">Adaptive UI is under development. Continue to the existing TV interface to use Deo TV. Mobile feeds and playback controls will be added in later releases.</string>
+    <string name="deo_adaptive_open_legacy">Open existing TV interface</string>
+</resources>
