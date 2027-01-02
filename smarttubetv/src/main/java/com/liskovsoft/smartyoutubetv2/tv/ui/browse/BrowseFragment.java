@@ -16,7 +16,6 @@ import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.AccountSelectionPresenter;
 import android.os.Bundle;
 import android.os.Handler;
-import android.os.Looper;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -107,7 +106,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         mIsFragmentCreated = true;
 
         mSections = new HashMap<>();
-        mHandler = new Handler();
+        mHandler = new Handler(android.os.Looper.getMainLooper());
         mBrowsePresenter = BrowsePresenter.instance(getContext());
         mBrowsePresenter.setView(this);
         mProgressBarManager = new ProgressBarManager();
@@ -675,7 +674,10 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
     }
     
     public void updateErrorIfEmpty(ErrorFragmentData data) {
-        mHandler.postDelayed(() -> showErrorIfEmpty(data), 500); // need delay because header may be not updated
+        if (mHandler == null) return;
+        mHandler.postDelayed(() -> {
+            if (getView() != null) showErrorIfEmpty(data);
+        }, 500); // allow header update
     }
 
     @Override
@@ -889,7 +891,9 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
 
     @Override
     public void onDestroyView() {
-        if (mHandler != null) mHandler.removeCallbacks(mRebuildTabsTask);
+        // This handler belongs to this fragment: discard queued UI work for the old view.
+        if (mHandler != null) mHandler.removeCallbacksAndMessages(null);
+        if (mProgressBarManager != null) mProgressBarManager.release();
         clearFeatured();
         mTabViews.clear();
         mDeoNavSlot = null; mBuntalTabs = null; mBuntalSettings = null; mBuntalHero = null; mHeroImage = null; mHeroDots = null;
@@ -938,16 +942,13 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
 
     @Override
     public void showProgressBar(boolean show) {
-        Runnable callback;
-
-        if (show) {
-            callback = mProgressBarManager::show;
-        } else {
-            callback = mProgressBarManager::hide;
-        }
-
-        // Essential. Need to run on the main thread.
-        new Handler(Looper.getMainLooper()).post(callback);
+        if (mHandler == null) return;
+        // Reuse the fragment handler so pending UI work can be cancelled on destruction.
+        mHandler.post(() -> {
+            if (getView() == null || mProgressBarManager == null) return;
+            if (show) mProgressBarManager.show();
+            else mProgressBarManager.hide();
+        });
     }
 
     @Override

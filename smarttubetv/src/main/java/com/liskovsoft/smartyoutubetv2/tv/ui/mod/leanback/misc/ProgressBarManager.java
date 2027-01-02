@@ -109,6 +109,23 @@ public final class ProgressBarManager {
         Utils.postDelayed(hideRunnable, HIDE_DELAY_MS);
     }
 
+    /** Cancel pending callbacks and release references to a destroyed view. Main thread only. */
+    public void release() {
+        Utils.removeCallbacks(showRunnable, hideRunnable);
+        mIsShowing = false;
+        mHideTimeMs = 0;
+        if (mProgressBarView != null) {
+            if (mUserProvidedProgressBar) {
+                mProgressBarView.setVisibility(View.INVISIBLE);
+            } else if (rootView != null) {
+                rootView.removeView(mProgressBarView);
+            }
+        }
+        mProgressBarView = null;
+        rootView = null;
+        mUserProvidedProgressBar = false;
+    }
+
     public boolean isShowing() {
         return mIsShowing;
     }

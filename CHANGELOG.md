@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.8.8 — Aurora UX 2.0 / Performance & Regression Testing
+- Reuse the Home fragment main-thread handler for progress requests; cancel pending UI work on view destruction.
+- Release progress indicator callbacks and old view references; ignore delayed error/progress work when no view exists.
+- Retain playback, safety, updater, thumbnail disk cache and rolling preload depth. Device performance measurements pending.
+
 ## 1.8.7 — Aurora UX 2.0 / Accessibility & Remote Optimization
 - Consistent white focus outline for shared Home controls.
 - Localized search, voice and account accessibility labels and button semantics.
